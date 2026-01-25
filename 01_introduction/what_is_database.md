@@ -1,110 +1,127 @@
-# Ma'lumotlar Bazasi Nima?
+# Ma’lumotlar Bazasi Nima?
 
 ## Tarixi
 
-### Dastlabki Davr
-Avvallari insonlar ma'lumotlarni yodda saqlashgan, keyinchalik esa qog'ozga yozishni o'ylab topishgan. Savdogarlar ro'yxatlar tuzishgan, soliqchilar yozuvlar yuritishgan. Bu ma'lumotlar bazasining ilk shakli edi. Biroq bu jarayon qo'lda bajarilganligi sababli qidirish qiyin, xatolar ko'p va yangilash juda sekin edi.
+Avvallar odamlar ma’lumotlarni yodda saqlashgan. Keyinchalik ma'lumotni yo‘qotmaslik uchun qog‘ozga yozishni o‘ylab topishdi.  
+Savdogarlar ro‘yxatlar tuzishdi, soliqchilar yozuvlar yuritishdi. Bu — ma’lumotlar bazasining dastlabki shakli edi.  
+Biroq hamma narsa qo‘lda bajarilganligi sababli:
 
-### Raqamli Transformatsiya (1950-1960-yillar)
-Kompyuterlarning paydo bo'lishi bilan ma'lumotlar qog'ozdan raqamli fayllarga ko'chirila boshlandi. Har bir dastur o'z maxsus formatida fayl yaratardi. Misol uchun, biri `mijozlar.txt` deb yozsa, ikkinchisi `buyurtmalar.csv` formatida yozardi. Bu esa ma'lumotlarning bir-birini "tushunmasligiga" olib keldi. Ma'lumotlar takrorlanib, tartibsiz holatga kelardi va har bir format uchun alohida logika yozish talab qilinardi.
+- qidirish qiyin edi,
+- xatolar ko‘p bo‘lardi,
+- yangilash juda sekin edi (chunki har safar qog‘ozga qaytadan yozish kerak edi).
 
-### IBM IMS va Dastlabki Modellar (1960-yillar)
-IBM kompaniyasi 1960-yillarda IMS (Information Management System) nomli tizimni yaratdi. Bu tizimda ma'lumotlar daraxt shaklida saqlanardi. Keyinchalik tarmoqli model ham paydo bo'ldi, ammo bu modellarni boshqarish juda murakkab edi va dasturchilarni har safar kodni o'zgartirishga majbur qilardi.
+### Raqamli fayllar davri (1950–60-yillar)
 
-### Relational Modelning Yaratilishi (1970)
-1970-yilda Edgar F. Codd ma'lumotlarni jadval shaklida saqlash g'oyasini taklif qildi. Ushbu modelda:
-- Ma'lumotlar jadvallarda saqlanadi
-- Har bir jadval ustunlar va satrlardan tashkil topadi
-- Jadvalar o'zaro kalitlar orqali bog'lanadi
+Kompyuterlar paydo bo‘lgach, ma’lumotlar qog‘ozdan raqamli fayllarga ko‘chirildi.  
+Har bir dastur o‘z formatida fayl yaratardi (masalan: `mijozlar.txt`, `buyurtmalar.csv`).  
+Muammo: bu fayllar bir-birini “tushunmasdi”, ma’lumotlar takrorlanishi va tartibsizlikka sabab bo‘lardi.  
+Har bir fayl uchun alohida dasturiy logika yozish talab qilinardi.
 
-Bu g'oya butun ma'lumotlar bazasi sohasini tubdan o'zgartirdi va Oracle, MySQL, PostgreSQL, SQL Server kabi relatsion ma'lumotlar bazasi tizimlarining yaratilishiga sabab bo'ldi.
+### Daraxt va tarmoq modellari (1960-yillar)
 
-## Ma'lumotlar Bazasi Turlari
+IBM kompaniyasi 1960-yillarda **IMS** tizimini yaratdi. Unda ma’lumotlar daraxt (tree) shaklida saqlanardi.  
+Keyinroq tarmoq (graph) modeli ham paydo bo‘ldi, lekin ularni boshqarish murakkab edi.  
+Dasturchilar har safar kodni o‘zgartirib turishlari kerak bo‘lardi, shuning uchun soddaroq yechim zarur edi.
 
-### Relational Databases (SQL)
-Relatsion ma'lumotlar bazalari ma'lumotlarni jadval shaklida saqlaydi va SQL (Structured Query Language) yordamida boshqariladi.
+## Relational (Aloqaviy) Modelning kelishi (1970)
 
-**Xususiyatlari:**
-- Qat'iy tuzilma (schema)
-- ACID tamoyillariga amal qilish (Atomiklik, Izchillik, Izolyatsiya, Bardavomlik)
-- Murakkab so'rovlar va join operatsiyalari
-- Transaktsiyalar va ma'lumotlar yaxlitligi
+1970-yilda Edgar F. Codd ma’lumotlarni **jadval shaklida** saqlashni taklif qildi:
 
-**Misol:** PostgreSQL, MySQL, Oracle, SQL Server
+- Har bir jadvalda **ustunlar** (columns) va **satrlar** (rows) bo‘ladi.
+- Jadval o‘rtasidagi bog‘lanishlar **kalitlar** (keys) orqali amalga oshiriladi.
 
-### NoSQL Databases
-NoSQL (Not Only SQL) tizimlari 2000-yillarda internetning rivojlanishi va ma'lumotlar hajmining keskin o'sishi natijasida paydo bo'ldi.
+Bu g‘oya butun sohani o‘zgartirdi. Shu model asosida quyidagi tizimlar yaratildi:  
+**Oracle, MySQL, PostgreSQL, SQL Server**.
 
-**Asosiy turlari:**
+Relational ma’lumotlar bazalari ishonchli, aniq va izchil ma'lumot saqlashga mo‘ljallangan.  
+Lekin katta hajmdagi yoki tez o‘zgaruvchan ma’lumotlar bilan ishlashda ba’zi cheklovlarga ega.
 
-1. **Document Databases** (MongoDB)
-   - Ma'lumotlarni JSON yoki BSON formatida saqlaydi
-   - Moslashuvchan tuzilma
+## Ma’lumotlar Bazasi Turlari
 
-2. **Key-Value Stores** (Redis)
-   - O'ta tezkor, asosan xotira ichida ishlaydi
-   - Kesh va sessiya ma'lumotlari uchun
+2000-yillarda internetning keng tarqalishi bilan ma’lumotlar hajmi keskin oshdi.  
+Relational bazalar bunga yetarlicha tez javob bera olmadi. Shu sabab **NoSQL** (Not only SQL) tizimlari paydo bo‘ldi.
 
-3. **Wide-Column Stores** (Cassandra)
-   - Katta hajmdagi ma'lumotlar uchun
-   - Sensor ma'lumotlari va log fayllari
+NoSQL bazalar:
 
-4. **Graph Databases** (Neo4j)
-   - Tarmoqlar va aloqalarni tahlil qilish
-   - Ijtimoiy tarmoqlar, tavsiya tizimlari
+- juda tez,
+- moslashuvchan,
+- turli ma’lumot formatlarini qo‘llab-quvvatlaydi.
 
-### Vector Databases
-So'nggi yillarda sun'iy intellektning rivojlanishi bilan vektor ma'lumotlar bazalari paydo bo'ldi.
+### NoSQL turlari va misollari:
 
-**Xususiyatlari:**
-- Ma'lumotlarni raqamli vektorlar shaklida saqlaydi
-- Semantik qidiruv va o'xshashlik hisoblash
-- AI chatbotlar va tavsiya tizimlari uchun
+| Turi            | Misol      | Asosiy qo‘llanilishi                     |
+|-----------------|------------|------------------------------------------|
+| In-memory       | Redis      | Keshlash, tezkor ma’lumot olish          |
+| Document        | MongoDB    | JSON/BJSON formatida ma’lumot saqlash    |
+| Wide-column     | Cassandra  | Katta hajmdagi log va sensor ma’lumotlari|
+| Graph           | Neo4j      | Tarmoqlar va bog‘lanishlarni tahlil qilish |
 
-**Misol:** Pinecone, Milvus, Weaviate
+## Vektor Bazalar (AI davri)
 
-Zamonaviy Ma'lumotlar Bazasi Ekotizimi
-Bugungi kunda ko'plab kompaniyalar turli ma'lumotlar bazasi turlarini birgalikda ishlatishadi:
-- SQL Bazalari - qat'iy ma'lumotlar yaxlitligi, murakkab bog'lanishlar va tranzaksiyalar uchun
-- NoSQL Bazalari - tezkor ishlash va kengaytirilgan tizimlar uchun
-- Vektor Bazalari - sun'iy intellekt va semantik qidiruv funksiyalari uchun
-Har bir tur o'zining maxsus qo'llanish sohalariga ega va zamonaviy ilovalarda ular ko'pincha birgalikda ishlatiladi.
+So‘nggi yillarda sun’iy intellext tizimlari **ma’no asosida qidirish**ni talab qila boshladi:  
+“Bu so‘z aynan shu so‘zmi?” emas, balki **“mazmun jihatdan o‘xshashmi?”**.
 
-## PostgreSQL Ubuntu Linux'ga O'rnatish
+Bunda **vektor bazalar** (Pinecone, Milvus, Weaviate) yordam beradi:
 
-### O'rnatish Qadamlari
+- Ma’lumotlar raqamli fazodagi **vektorlar** (nuqtalar) sifatida saqlanadi.
+- Masalan, “it” va “mushuk” so‘zlari o‘xshash ma’noga ega bo‘lganligi sababli ularning vektorlari yaqin joylashadi.
+- AI chatbotlar, tavsiya tizimlari va semantik qidiruvda qo‘llaniladi.
 
-1. **Apt paket menejerini yangilang:**
-```bash
-sudo apt update
-```
+## Hozirgi kunda qo‘llanilish
 
-2. PostgreSQL ni o'rnating:
-```bash
-sudo apt install postgresql postgresql-contrib
-```
+Ko‘plab kompaniyalar turli bazalarni birgalikda ishlatadi:
 
-3. PostgreSQL servisini ishga tushiring:
-```bash
-sudo service postgresql start
-```
+| Turi    | Maqsadi                                      |
+|---------|----------------------------------------------|
+| SQL     | Qat'iy qoidalar, bog‘lanishlar, tranzaksiyalar |
+| NoSQL   | Tezlik, kengayuvchanlik, moslashuvchanlik      |
+| Vektor  | AI, semantik qidirish, tavsiya tizimlari       |
 
-4. PostgreSQL foydalanuvchisi sifatida ulaning:
-```bash
-sudo -u postgres psql
-```
+---
 
-5. Dastlabki Dastur
-PostgreSQL terminalida quyidagi so'rovni bajaring:
+# Ubuntu’ga PostgreSQL O‘rnatish
+
+1. **Paketlar ro‘yxatini yangilang va PostgreSQL-ni o‘rnating:**
+   ```bash
+   sudo apt update
+   sudo apt install postgresql postgresql-contrib
+   ```
+
+2. **PostgreSQL xizmatini ishga tushiring:**
+   ```bash
+   sudo service postgresql start
+   ```
+   - Agar kerak bo‘lsa, uni har doim ishlash holatida qoldirishingiz mumkin.
+
+3. **PostgreSQL foydalanuvchisi sifatida serverga ulaning:**
+   ```bash
+   sudo -u postgres psql
+   ```
+
+---
+
+# Birinchi Dastur: "Hello World!"
+
+PostgreSQL ichida quyidagi so‘rovni yozing:
+
 ```sql
 SELECT 'Hello World';
 ```
-Natija:
-```text
- ?column?
-------------
+
+**Natija:**
+
+```
+?column?
+-----------
  Hello World
- (1 row)
+(1 row)
 ```
 
-Keyingi mavzu: https://github.com/akarshiev/database_notes/01_introduction/table_anatomy.md
+Bu yerda:
+- `SELECT` – ma’lumotlarni olish uchun SQL buyrug‘i,
+- `'Hello World'` – chiqariladigan matn,
+- `(1 row)` – bitta qator qaytarilganligini bildiradi.
+
+---
+
+### Keyingi mavzu: [Jadval Anatomiyasi](https://github.com/akarshiev/database-learning-notes/01_introduction/table_anatomy.md)
