@@ -2,7 +2,7 @@
 
 Ma'lumotlar bazasida **Cheklovlar** — bu ustunlarga qo'yiladigan maxsus qoidalardir. Ular bazaga noto'g'ri, mantiqsiz yoki sifatsiz ma'lumotlar kirib qolishining oldini oladi. Buni bazaning "filtri" deb tushunish mumkin.
 
-## 🛠 Asosiy cheklov turlari
+## Asosiy cheklov turlari
 
 ### 1. `NOT NULL` — Bo'sh qolmasin
 
@@ -73,7 +73,7 @@ Asosan vaqt oraliqlari bilan ishlashda qo'llaniladi. Masalan, bir vaqtning o'zid
 
 ---
 
-## 🏗 Jadvalning to'liq namunasi
+## Jadvalning to'liq namunasi
 
 Keling, barcha cheklovlar jamlangan mukammal bir jadvalni ko'ramiz:
 
