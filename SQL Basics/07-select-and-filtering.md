@@ -132,4 +132,6 @@ SELECT DISTINCT city FROM users;
 
 ---
 
+## Keyingi mavzu: [GROUP BY va Ilg'or Tahliliy So'rovlar](08-group-by-and-aggregates.md)
+
 **O'rganishda davom etamiz**

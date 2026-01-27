@@ -87,4 +87,6 @@ SELECT version() AS postgres_version,
 
 ---
 
+## Keyingi mavzu: [Jadval Anatomiyasi](02-table-anatomy.md)
+
 > **O'rganishda davom etamiz**

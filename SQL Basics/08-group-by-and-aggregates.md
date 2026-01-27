@@ -119,4 +119,6 @@ ORDER BY category, oy;
 
 ---
 
+## Keyingi mavzu: [Bog'liqliklar va Kalitlar](09-relationships-and-keys.md)
+
 **O'rganishda davom etamiz**
