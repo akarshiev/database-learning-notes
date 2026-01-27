@@ -108,3 +108,23 @@ Barcha 30 ta vazifani bajarganingizdan so'ng, ma'lumotlar yaxlitligi (Data Integ
 > Agar biz `customers` jadvalidan mijozni o'chirsak, lekin uning `orders` jadvalidagi buyurtmalari o'chirilmasa, bu bazada qanday muammoni keltirib chiqaradi?
 
 Ushbu vazifalar sizga SQL tilini chuqurroq tushunishga yordam beradi. Har bir so'rovni bajarishda `EXPLAIN` buyrug'ini so'rov boshiga qo'shib ko'rsangiz, PostgreSQL uni qanday rejalashtirayotganini ham ko'rishingiz mumkin.
+
+---
+
+## 🎓 Tabriklaymiz!
+
+Siz SQL Basics kursining barcha mavzularini tugatdingiz! Endi siz PostgreSQL asoslari bilan yaxshi tanishsiz:
+- Ma'lumotlar bazasining tarixi va turlari
+- Jadvallar yaratish va boshqarish
+- Ma'lumot turlari va cheklovlar
+- CRUD operatsiyalari
+- SELECT so'rovlari va filtrlash
+- GROUP BY va agregat funksiyalar
+- Bog'liqliklar va kalitlar
+
+Keyingi qadamlar:
+- Qo'llanmani ko'rib chiqing: [PostgreSQL (psql) Cheatsheet](../psql-cheatsheet.md)
+- Haqiqiy loyihalarda amaliyot qiling
+- Ilg'or mavzularni o'rganishda davom eting (Indexlar, Transactions, Performance tuning)
+
+**O'rganishda davom etamiz!** 💪
