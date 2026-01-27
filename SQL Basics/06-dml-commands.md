@@ -85,4 +85,6 @@ DROP TABLE customers;
 
 ---
 
+## Keyingi mavzu: [So'rovlar Ustida Amallar: SELECT va Ma'lumotlarni Filtrlash](07-select-and-filtering.md)
+
 **O'rganishda davom etamiz**

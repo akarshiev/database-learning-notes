@@ -73,8 +73,8 @@ Keling, kichik bir do'kon bazasini ko'z oldimizga keltiramiz:
 
 Jadval — ma'lumotlar bazasining qurilish blokidir. Agar jadval to'g'ri loyihalansa (to'g'ri nomlansa, ustun turlari aniq bo'lsa va Primary Key qo'yilsa), qolgan ishlar (qidiruv, yangilash) juda oson ko'chadi.
 
-**Navbatdagi mavzu:** Ma'lumot turlari (Data Types) — qaysi ustunga nima yozish mumkinligi haqida gaplashamiz.
-
 ---
+
+## Keyingi mavzu: [Ma'lumot Turlari](03-data-types.md)
 
 **O'rganishda davom etamiz**

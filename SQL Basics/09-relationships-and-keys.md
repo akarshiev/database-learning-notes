@@ -109,3 +109,9 @@ CREATE INDEX idx_posts_author_id ON posts(author_id);
 ## Xulosa
 
 Bog'liqliklar bazani tartibli va ishonchli qiladi. To'g'ri tanlangan o'chirish qoidalari (`CASCADE` yoki `SET NULL`) esa dastur mantiqini soddalashtiradi.
+
+---
+
+## Keyingi mavzu: [SQL Amaliyot Mashqlari](10-sql-practice-tasks.md)
+
+**O'rganishda davom etamiz**

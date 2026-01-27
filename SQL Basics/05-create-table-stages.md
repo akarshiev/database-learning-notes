@@ -76,7 +76,8 @@ CREATE TABLE customers (
 
 ---
 
-**O'rganishda davom etamiz**
 ---
 
-Keyingi dars nima haqida? Konspektni yuboring, tahrirlashda davom etamiz
+## Keyingi mavzu: [Ma'lumotlarni Boshqarish: DML va Asosiy Buyruqlar](06-dml-commands.md)
+
+**O'rganishda davom etamiz**

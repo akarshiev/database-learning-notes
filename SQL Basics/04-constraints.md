@@ -111,8 +111,8 @@ CREATE TABLE students (
 
 ---
 
-**O'rganishda davom etamiz**
-
 ---
 
-Keyingi mavzu nima haqida bo'ladi? Agar tayyor bo'lsa, konspektni yuboring!
+## Keyingi mavzu: [SQL'da Jadval Yaratish Bosqichlari](05-create-table-stages.md)
+
+**O'rganishda davom etamiz**

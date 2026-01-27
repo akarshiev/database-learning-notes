@@ -66,4 +66,6 @@ Jadval yaratishdan oldin har bir ustun qanday ma'lumot saqlashini belgilab olish
 
 ---
 
+## Keyingi mavzu: [Cheklovlar (Constraints)](04-constraints.md)
+
 **O'rganishda davom etamiz**
