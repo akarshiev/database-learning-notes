@@ -111,9 +111,9 @@ Ushbu vazifalar sizga SQL tilini chuqurroq tushunishga yordam beradi. Har bir so
 
 ---
 
-## 🎓 Tabriklaymiz!
+## Tabriklayman!
 
-Siz SQL Basics kursining barcha mavzularini tugatdingiz! Endi siz PostgreSQL asoslari bilan yaxshi tanishsiz:
+Siz SQL Basics qo'llanmasining barcha mavzularini tugatdingiz! Endi siz PostgreSQL asoslari bilan yaxshi tanishsiz:
 - Ma'lumotlar bazasining tarixi va turlari
 - Jadvallar yaratish va boshqarish
 - Ma'lumot turlari va cheklovlar
@@ -125,6 +125,6 @@ Siz SQL Basics kursining barcha mavzularini tugatdingiz! Endi siz PostgreSQL aso
 Keyingi qadamlar:
 - Qo'llanmani ko'rib chiqing: [PostgreSQL (psql) Cheatsheet](../psql-cheatsheet.md)
 - Haqiqiy loyihalarda amaliyot qiling
-- Ilg'or mavzularni o'rganishda davom eting (Indexlar, Transactions, Performance tuning)
+- Tez orada ilg'or mavzularni o'rganishda davom etamiz (Indexlar, Transactions, Performance tuning)
 
 **O'rganishda davom etamiz!** 💪
