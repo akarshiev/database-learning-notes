@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PostgreSQL qo'llanmasi</title><link rel="stylesheet" href="reader.css"><script defer src="reader.js"></script></head>
+<body><a class="skip" href="#book">Matnga o'tish</a>
+<header><a href="#book">PostgreSQL qo'llanmasi</a><div class="controls"><nav class="languages" aria-label="Til"><a href="index.html" hreflang="uz" lang="uz" aria-label="O'zbekcha" aria-current="page">UZ</a><a href="en.html" hreflang="en" lang="en" aria-label="English">EN</a></nav>
+<a href="https://github.com/akarshiev/database-learning-notes">GitHub</a></div></header>
+<div class="layout"><aside><nav aria-label="Mundarija"><b>Mundarija</b><a href="#start">1. Birinchi ulanish</a><a href="#model">2. Jadval, tur va kalit</a><a href="#crud">3. Ma'lumot bilan ishlash</a><a href="#reports">4. Jadvallarni bog'lash va hisobot</a><a href="#change">5. Jadval tuzilishini o'zgartirish</a><a href="#plans">6. So'rov qanday bajariladi?</a><a href="#transactions">7. Birgalikda yozish va ruxsatlar</a><a href="#backup">8. Nusxadan tiklash</a><a href="#scale">9. Yuklama oshganda</a><a href="#storage">10. Ma'lumot diskda qanday saqlanadi?</a><a href="#data">11. Mashq ma'lumoti va psql</a><a href="#practice">12. Mustaqil mashqlar</a></nav></aside>
+<main id="book"><h1>PostgreSQL bo'yicha qaydlar</h1>
+<p>Kutubxonaning 27-raqamli kitobi kimning qo'lida? Javobni topish uchun avval kitob, a'zo va kitob olish holatini alohida saqlaymiz. Keyin ularni bitta so'rovda bog'laymiz. Shu misol orqali jadval tuzishdan boshlab ma'lumotni tiklash va katta hajmda o'qishgacha boramiz.</p>
+<h2>Mundarija</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Mavzu</th>
+<th>Amaliy natija</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="#start">Birinchi ulanish</a></td>
+<td>Mashq bazasini ochish</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="#model">Jadval, tur va kalit</a></td>
+<td>Kutubxona modelini tuzish</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="#crud">Ma'lumot bilan ishlash</a></td>
+<td>Qaytarilmagan kitobni topish</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="#reports">Jadvallarni bog'lash va hisobot</a></td>
+<td>Kitob olmagan a'zolarni ham chiqarish</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="#change">Jadval tuzilishini o'zgartirish</a></td>
+<td>ID bilan nima bo'lishini ko'rish</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="#plans">So'rov qanday bajariladi?</a></td>
+<td>Qidiruv yo'lini tekshirish</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="#transactions">Birgalikda yozish va ruxsatlar</a></td>
+<td>Qaytarishni bekor qilish va o'qish huquqini tekshirish</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="#backup">Nusxadan tiklash</a></td>
+<td>Nusxani alohida bazada ochish</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="#scale">Yuklama oshganda</a></td>
+<td>Hisobotni yangilash va qatorlarni taqsimlash</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="#storage">Ma'lumot diskda qanday saqlanadi?</a></td>
+<td>Saqlash usulini tanlash</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="#data">Mashq ma'lumoti va psql</a></td>
+<td>27 ta qator yaratish yoki fayldan olish</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="#practice">Mustaqil mashqlar</a></td>
+<td>Kutubxona tuzish va maoshlarni tahlil qilish</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="start">1. Birinchi ulanish</h2>
+<p><em>Database</em> - birga saqlanadigan ma'lumotlar to'plami. PostgreSQL shu ma'lumotlarni yozadi, qidiradi va kim ularni o'zgartira olishini tekshiradi. PostgreSQL - <em>relational database</em> tizimi. Unda ma'lumot jadvallarda turadi. SQL - bazaga buyruq yoki so'rov yozish tili. Terminalda bu buyruqlarni yuborish uchun <code>psql</code> ishlatamiz.</p>
+<p>Boshqa modellar ham bor. <em>Key-value store</em> kalit orqali bitta qiymatni topadi, masalan, ID orqali session'ni. <em>Document store</em> katalogdagi mahsulotni xususiyatlari bilan bitta hujjat qilib saqlaydi. <em>Graph database</em> odamlar o'rtasidagi aloqalarni ketma-ket kuzatishga mos.</p>
+<h3>Qaysi model qachon qulay?</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Misol</th>
+<th>Nimani hisobga olish kerak?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relational</td>
+<td>27-nusxani qaysi a'zo olgan?</td>
+<td>Kalit va join orqali jadvallardagi ma'lumotni bog'laysiz.</td>
+</tr>
+<tr>
+<td>Key-value</td>
+<td>27-session hali ochiqmi?</td>
+<td>Kalit ma'lum bo'lsa, qiymatni topish oson. Boshqa qidiruvlarga alohida tuzilma kerak.</td>
+</tr>
+<tr>
+<td>Document</td>
+<td>Bu nashrning qanday xususiyatlari bor?</td>
+<td>Bitta hujjatni o'qish qulay. Muallif takror yozilsa, o'zgarishni har nusxaga yetkazish kerak.</td>
+</tr>
+<tr>
+<td>Graph</td>
+<td>Ikki qadamda qaysi mualliflarni umumiy hamkor bog'laydi?</td>
+<td>Odamlarni tugun, hamkorlikni ular orasidagi aloqa qilib saqlaysiz.</td>
+</tr>
+<tr>
+<td>Wide-column</td>
+<td>Bugun 27-filialda qanday hodisalar bo'ldi?</td>
+<td>Yozuvlarni qaysi kalit bo'yicha o'qishingizga qarab taqsimlaysiz.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ishlayotgan PostgreSQL server, client dasturlari va baza yaratish huquqi kerak. Terminalda quyidagi ikki buyruqni bajaring. SQL bloklarini shu yangi bazada, bitta <code>psql</code> ulanishida yuqoridan pastga bajaring. 8-bo'limdagi terminal buyruqlarini ikkinchi terminalda ishlating. Takrorlash uchun boshqa bo'sh baza oching. <a href="https://www.postgresql.org/download/">PostgreSQL o'rnatish</a></p>
+<pre><code class="language-sh">createdb library_27
+psql -X -v ON_ERROR_STOP=1 -d library_27
+</code></pre>
+<pre><code class="language-sql">SELECT current_database() AS database_name, 27 AS book_id;
+</code></pre>
+<h2 id="model">2. Jadval, tur va kalit</h2>
+<p><em>Table</em> - jadval, <em>row</em> - undagi bitta yozuv, <em>column</em> - yozuvning bitta xususiyati. Bizda har bir kitob nusxasining o'z raqami bor. <em>Primary key</em> shu raqam orqali bitta qatorni ajratadi. <em>Foreign key</em> boshqa jadvaldagi mavjud yozuvga ishora qiladi. Kim qaysi nusxani qachon olganini <code>loans</code> jadvalida saqlaymiz. Bitta a'zoga ko'p loan to'g'ri keladi (<em>one-to-many</em>). Vaqt o'tishi bilan ko'p a'zo ko'p kitob oladi (<em>many-to-many</em>). Agar har a'zoga bittadan profil kerak bo'lsa, profil jadvalida a'zo ID'sini ham primary key, ham foreign key qilamiz (<em>one-to-one</em>).</p>
+<p><img src="assets/library.png" alt="Kutubxona yozuvlari" /></p>
+<p><em>Data type</em> ustun qanday qiymat qabul qilishini belgilaydi. <em>Constraint</em> - yozishda baza tekshiradigan qoida. Masalan, qaytarish sanasi olish sanasidan oldin bo'la olmaydi. <code>NULL</code> qiymat berilmaganini bildiradi. Masalan, <code>CHECK</code> sharti noma'lum natija bersa ham qator qabul qilinadi. Bu modelda bo'sh qaytarish sanasi kitob hali o'quvchida ekanini anglatadi.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>PostgreSQL type</th>
+<th>Misol</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>integer</code>, <code>bigint</code></td>
+<td><code>27</code></td>
+<td>Butun son yoki ID</td>
+</tr>
+<tr>
+<td><code>numeric(8,2)</code>, <code>real</code></td>
+<td><code>27.50</code></td>
+<td>To'lovga aniq kasr, o'lchovga taqribiy kasr</td>
+</tr>
+<tr>
+<td><code>text</code>, <code>varchar(n)</code>, <code>char(n)</code></td>
+<td><code>'SQL'</code></td>
+<td>Matn, uzunligi cheklangan matn, bo'sh joy bilan to'ldiriladigan matn</td>
+</tr>
+<tr>
+<td><code>date</code>, <code>timestamptz</code>, <code>interval</code></td>
+<td><code>DATE '2026-01-27'</code></td>
+<td>Kalendar kuni, vaqt nuqtasi, davomiylik</td>
+</tr>
+<tr>
+<td><code>boolean</code>, <code>uuid</code>, <code>jsonb</code></td>
+<td><code>true</code></td>
+<td>Belgi, identifikator, tuzilmali hujjat</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">CREATE TABLE members (
+    member_id integer PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE
+);
+
+CREATE TABLE books (
+    book_id integer PRIMARY KEY,
+    title text NOT NULL
+);
+
+CREATE TABLE loans (
+    loan_id integer PRIMARY KEY,
+    member_id integer NOT NULL REFERENCES members ON DELETE RESTRICT,
+    book_id integer NOT NULL REFERENCES books ON DELETE RESTRICT,
+    borrowed_on date NOT NULL DEFAULT CURRENT_DATE,
+    returned_on date,
+    CHECK (returned_on &gt;= borrowed_on)
+);
+
+CREATE UNIQUE INDEX loans_one_open_per_book
+    ON loans (book_id) WHERE returned_on IS NULL;
+</code></pre>
+<p><code>UNIQUE</code> bir xil email qayta yozilishini to'sadi. <code>DEFAULT</code> ustun ko'rsatilmaganda qiymat beradi. <em>Index</em> qidirishga yordam beradigan alohida tuzilma. Bu yerdagi unique index har bir nusxa uchun ko'pi bilan bitta ochiq loan bo'lishini tekshiradi. Yopilgan loan'lar tarixda qoladi. <code>RESTRICT</code> tarixi bor a'zoni o'chirishni to'sadi. <code>CASCADE</code> tanlansa, unga bog'liq qatorlar ham o'chadi. <code>SET NULL</code> uchun ustun bo'sh qiymat qabul qilishi kerak.</p>
+<h2 id="crud">3. Ma'lumot bilan ishlash</h2>
+<p><em>CRUD</em> to'rt ishni anglatadi: qo'shish, o'qish, yangilash va o'chirish. Avval a'zo va kitoblarni yozing. Shunda <code>loans</code> ichidagi ID'lar mavjud qatorlarga ishora qiladi.</p>
+<pre><code class="language-sql">INSERT INTO members (member_id, name, email) VALUES
+    (27, 'Laylo', 'laylo@example.test'),
+    (28, 'Aziz',  'aziz@example.test'),
+    (29, 'Lola',  'lola@example.test');
+
+INSERT INTO books (book_id, title) VALUES
+    (27, 'SQL Field Notes'), (28, 'Query Plans'), (29, 'Data Models');
+
+INSERT INTO loans (loan_id, member_id, book_id, borrowed_on, returned_on) VALUES
+    (101, 27, 27, DATE '2026-01-01', DATE '2026-01-10'),
+    (102, 27, 28, DATE '2026-01-27', NULL),
+    (103, 28, 27, DATE '2026-01-27', NULL);
+</code></pre>
+<pre><code class="language-sql">SELECT m.name, b.title, l.borrowed_on
+FROM loans AS l
+JOIN members AS m ON m.member_id = l.member_id
+JOIN books AS b ON b.book_id = l.book_id
+WHERE l.book_id = 27 AND l.returned_on IS NULL;
+</code></pre>
+<p>Javob - <code>Aziz | SQL Field Notes | 2026-01-27</code>. Laylo ham shu nusxani olgan, lekin 10-yanvarda qaytargan. <code>WHERE</code> qatorni shart bo'yicha tanlaydi. Bo'sh sanani <code>IS NULL</code> bilan topasiz. <code>AS</code> jadval yoki ustunga so'rov ichida qisqa nom beradi.</p>
+<pre><code class="language-sql">SELECT name FROM members
+WHERE name LIKE 'L%' AND member_id BETWEEN 27 AND 29
+ORDER BY member_id LIMIT 1 OFFSET 1;
+
+SELECT DISTINCT book_id FROM loans
+WHERE member_id IN (27, 28) ORDER BY book_id;
+</code></pre>
+<p>Birinchi so'rov L bilan boshlangan ismlarni ID bo'yicha tartiblaydi. <code>OFFSET 1</code> birinchisini o'tkazib yuboradi, <code>LIMIT 1</code> keyingisini oladi. Natija - Lola. Ikkinchi so'rovda <code>DISTINCT</code> takrorlangan kitob raqamlarini bir marta chiqaradi: 27 va 28.</p>
+<pre><code class="language-sql">INSERT INTO books (book_id, title) VALUES (30, 'Working title');
+UPDATE books SET title = 'SQL Workbook' WHERE book_id = 30 RETURNING title;
+DELETE FROM books WHERE book_id = 30 RETURNING book_id;
+</code></pre>
+<p>30-raqamli kitobga vaqtincha nom berdik. <code>UPDATE</code> uning nomini o'zgartirdi. <code>DELETE</code> o'sha yozuvni o'chirdi. <code>RETURNING</code> orqali qaysi qator o'zgarganini darhol ko'rasiz.</p>
+<h2 id="reports">4. Jadvallarni bog'lash va hisobot</h2>
+<p><em>Join</em> ikki jadvalning mos qatorlarini bog'laydi. <code>INNER JOIN</code> bilan faqat kitob olgan a'zolar chiqadi. Kutubxonachi hali kitob olmagan a'zolarni ham sanamoqchi. Shuning uchun <code>members</code> jadvalidan boshlaymiz va <code>LEFT JOIN</code> ishlatamiz. <code>COUNT(l.loan_id)</code> faqat mavjud loan'larni sanaydi.</p>
+<pre><code class="language-sql">SELECT m.name, COUNT(l.loan_id) AS loans
+FROM members AS m LEFT JOIN loans AS l USING (member_id)
+GROUP BY m.member_id, m.name
+ORDER BY m.member_id;
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>A'zo</th>
+<th style="text-align:right">Olingan kitoblar soni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Laylo</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>Aziz</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Lola</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">SELECT member_id, COUNT(*) AS loans
+FROM loans GROUP BY member_id HAVING COUNT(*) &gt;= 2;
+
+SELECT member_id, COUNT(*) AS loans
+FROM loans GROUP BY ROLLUP (member_id)
+ORDER BY member_id NULLS LAST;
+</code></pre>
+<p>Birinchi hisobotda faqat 27-raqamli a'zo qoladi. Ikkinchisida <code>ROLLUP</code> eng oxiriga umumiy sonni (3) qo'shadi. <code>SUM</code> yig'indini, <code>AVG</code> o'rtachani, <code>MIN</code> va <code>MAX</code> chegaralarni hisoblaydi. Ikki mezonda <code>ROLLUP(a,b)</code> ierarxik jami beradi, <code>CUBE(a,b)</code> har bir mezon bo'yicha ham jami chiqaradi. <code>GROUPING SETS</code> bilan kerakli guruhlarni o'zingiz tanlaysiz.</p>
+<p><em>Subquery</em> - boshqa so'rov ichidagi so'rov. Kitobning birorta loan'i bormi? <code>NOT EXISTS</code> bilan javobi yo'q kitoblarni topamiz. <code>EXCEPT</code> ham ikki ro'yxatning farqini chiqaradi. <code>UNION</code> ro'yxatlarni birlashtiradi va takrorni olib tashlaydi, <code>UNION ALL</code> takrorni saqlaydi, <code>INTERSECT</code> ikkala ro'yxatda borini oladi.</p>
+<pre><code class="language-sql">SELECT b.book_id FROM books AS b
+WHERE NOT EXISTS (SELECT 1 FROM loans AS l WHERE l.book_id = b.book_id);
+
+SELECT book_id FROM books EXCEPT SELECT book_id FROM loans;
+</code></pre>
+<p><em>Normalization</em> - har bir faktni o'z joyida saqlash. Layloning ismi o'zgarsa, bitta <code>members</code> qatorini yangilaymiz. <em>Denormalization</em> o'qishni yengillashtirish uchun ayrim ma'lumotni takroran saqlaydi. Masalan, tayyor hisobotdagi loan sonini saqlasak, uni qachon yangilashni ham belgilashimiz kerak.</p>
+<h2 id="change">5. Jadval tuzilishini o'zgartirish</h2>
+<p><em>Schema</em> jadval, ustun va ulardagi qoidalar tuzilishini anglatadi. Shu tuzilishni bir holatdan boshqasiga o'tkazish <em>migration</em> deyiladi. Masalan, eski kitoblarda tokcha raqami yo'q. Avval yangi ustun qo'shamiz, eski qatorlarni to'ldiramiz, keyin qiymatni majburiy qilamiz.</p>
+<pre><code class="language-sql">ALTER TABLE books ADD COLUMN shelf integer;
+UPDATE books SET shelf = 27;
+ALTER TABLE books ALTER COLUMN shelf SET DEFAULT 27;
+ALTER TABLE books ALTER COLUMN shelf SET NOT NULL;
+ALTER TABLE books RENAME COLUMN shelf TO shelf_no;
+SELECT book_id, shelf_no FROM books ORDER BY book_id;
+</code></pre>
+<p>Mavjud foreign key qoidasini almashtirish ham migration hisoblanadi. Quyida bo'sh mashq jadvaliga qoida qo'shamiz. Unga ulangan 27-raqamli a'zo o'chsa, qayddagi ID bo'shaydi. <code>ROLLBACK</code> mashqdagi jadval va o'zgarishlarni bekor qiladi. <code>ON UPDATE</code> bilan kalit yangilangandagi amal ham belgilanadi.</p>
+<pre><code class="language-sql">BEGIN;
+CREATE TEMP TABLE reading_notes (
+    note_id integer PRIMARY KEY,
+    member_id integer
+);
+-- Use a separate temporary parent for the migration exercise.
+CREATE TEMP TABLE reading_members (id integer PRIMARY KEY);
+INSERT INTO reading_members VALUES (27);
+ALTER TABLE reading_notes ADD CONSTRAINT note_member
+    FOREIGN KEY (member_id) REFERENCES reading_members ON DELETE RESTRICT;
+INSERT INTO reading_notes VALUES (1, 27);
+ALTER TABLE reading_notes DROP CONSTRAINT note_member;
+ALTER TABLE reading_notes ADD CONSTRAINT note_member
+    FOREIGN KEY (member_id) REFERENCES reading_members ON DELETE SET NULL;
+DELETE FROM reading_members WHERE id = 27;
+SELECT note_id, member_id IS NULL AS member_cleared FROM reading_notes;
+ROLLBACK;
+</code></pre>
+<p><code>DELETE</code> tanlangan qatorlarni o'chiradi. <code>TRUNCATE</code> butun jadvalni bo'shatadi va kuchli lock oladi. <em>Identity</em> yangi qator uchun raqam ajratadi. Quyidagi vaqtinchalik jadval ulanish tugaguncha yashaydi. Har bir <code>INSERT</code> qanday ID qaytarishini oldindan aytib ko'ring.</p>
+<pre><code class="language-sql">CREATE TEMP TABLE import_queue (
+    id integer GENERATED ALWAYS AS IDENTITY (START WITH 27),
+    title text
+);
+INSERT INTO import_queue (title) VALUES ('A') RETURNING id;
+DELETE FROM import_queue WHERE id = 27;
+INSERT INTO import_queue (title) VALUES ('B') RETURNING id;
+TRUNCATE import_queue CONTINUE IDENTITY;
+INSERT INTO import_queue (title) VALUES ('C') RETURNING id;
+TRUNCATE import_queue RESTART IDENTITY;
+INSERT INTO import_queue (title) VALUES ('D') RETURNING id;
+</code></pre>
+<p>Ketma-ket ID'lar: <code>27, 28, 29, 27</code>.</p>
+<h2 id="plans">6. So'rov qanday bajariladi?</h2>
+<p>PostgreSQL SQL matnini o'qiydi, nomlar va turlarni tekshiradi, so'ng bajarish yo'lini tanlaydi. Bu yo'l <em>query plan</em> deyiladi. <em>Index</em> - kerakli qatorlarni tezroq topish uchun alohida saqlanadigan tuzilma. A'zoning eng so'nggi kitoblarini izlaganda avval a'zo ID'si, keyin sana kerak. Ularni shu tartibda bitta index'ga joylaymiz.</p>
+<pre><code class="language-sql">CREATE INDEX loans_member_history
+    ON loans (member_id, borrowed_on DESC, loan_id DESC);
+ANALYZE loans;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT loan_id, borrowed_on FROM loans
+WHERE member_id = 27 ORDER BY borrowed_on DESC, loan_id DESC LIMIT 2;
+</code></pre>
+<p><code>ANALYZE loans</code> ma'lumot taqsimoti haqidagi statistikani yangilaydi. <code>EXPLAIN</code> reja va taxminni ko'rsatadi. <code>EXPLAIN ANALYZE</code> so'rovni bajarib, haqiqiy qatorlar soni va vaqtni ham o'lchaydi. Uch qatorli jadvalda <em>Seq Scan</em>, ya'ni jadvalni boshidan o'qish, arzon chiqishi tabiiy. <code>Buffers</code> qismida nechta blok o'qilgani yoki xotiradan topilganini ko'rasiz.</p>
+<p>Katta jadvalni bir nechta <em>worker</em> parallel o'qishi mumkin. <code>Gather</code> natijalarni yig'adi. Qisqa so'rovda worker'larni ishga tushirishning o'zi vaqt oladi. JSON yoki array ichidan qidirishda GIN, qiymatlar diskdagi tartibga yaqin bo'lganda esa bloklar guruhini qisqacha tavsiflaydigan BRIN foyda berishi mumkin.</p>
+<h3>B-tree ichida qidirish</h3>
+<p><img src="assets/btree.png" alt="B-tree ichida 27-ni topish" /></p>
+<p><em>B-tree</em> tartiblangan kalitlarni sahifalarga joylaydi. Chizmada 27-ni izlaymiz. Yuqoridagi <em>root</em> sahifasida 20 va 40 chegara bo'lib turibdi. 27 shu ikkisi orasida, shuning uchun o'rtadagi <em>leaf</em> sahifasiga tushamiz. Undagi yozuv jadval qatorining manzilini beradi. 27 dan 45 gacha bo'lgan qiymatlar kerak bo'lsa, shu yerdan keyingi leaf'ga o'tish mumkin.</p>
+<h2 id="transactions">7. Birgalikda yozish va ruxsatlar</h2>
+<p><em>Transaction</em> birga tasdiqlanadigan amallar guruhi. 27-raqamli kitobni qaytarilgan deb belgiladik. Keyin xatoni payqadik. <code>ROLLBACK</code> o'zgarishni bekor qiladi. <code>COMMIT</code> uni saqlaydi.</p>
+<pre><code class="language-sql">BEGIN;
+UPDATE loans SET returned_on = DATE '2026-02-01'
+WHERE book_id = 27 AND returned_on IS NULL RETURNING loan_id, returned_on;
+ROLLBACK;
+SELECT loan_id FROM loans WHERE book_id = 27 AND returned_on IS NULL;
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ACID property</th>
+<th>Kutubxonadagi ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Atomicity</td>
+<td>Bir guruh o'zgarish birga saqlanadi</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Saqlangan yozuvlar belgilangan qoidalarga mos keladi</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>O'quvchiga qaysi holat ko'rinishini isolation level belgilaydi</td>
+</tr>
+<tr>
+<td>Durability</td>
+<td>Odatdagi ishonchli sozlamalarda tasdiqlangan qaytarish server qayta ishga tushganda ham saqlanadi</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Snapshot</em> - so'rovga ko'rinadigan ma'lumot holati. PostgreSQL odatda <code>READ COMMITTED</code> rejimida har bir so'rov boshida yangi snapshot oladi. Shuning uchun bitta transaction ichidagi ikki so'rov o'rtasida boshqa kutubxonachining tasdiqlangan yozuvi paydo bo'lishi mumkin. <code>SERIALIZABLE</code> rejimida to'qnashuv tufayli bekor bo'lgan transaction'ni dastur boshidan takrorlaydi.</p>
+<h3>27 birlik o'tkazish</h3>
+<p>Ikki hisob oching. Birinchisida 100, ikkinchisida 10 birlik bor. 27 birlik o'tkazganda birinchi hisobdan ayiramiz va ikkinchisiga qo'shamiz. Ikkala qator mavjudligini bilamiz. Quyida bitta transaction ichida ikkala qoldiqni yangilaymiz. <code>CHECK</code> qoldiq manfiy bo'lishiga yo'l qo'ymaydi.</p>
+<pre><code class="language-sql">CREATE TEMP TABLE accounts (
+    id integer PRIMARY KEY,
+    balance integer NOT NULL CHECK (balance &gt;= 0)
+);
+INSERT INTO accounts VALUES (1, 100), (2, 10);
+BEGIN;
+UPDATE accounts SET balance = balance - 27 WHERE id = 1;
+UPDATE accounts SET balance = balance + 27 WHERE id = 2;
+COMMIT;
+SELECT id, balance FROM accounts ORDER BY id;
+</code></pre>
+<p>Natijada qoldiqlar 73 va 37, jami yana 110. Ikkinchi amal xato bersa, transaction'ni bekor qilasiz. O'tkazma haqidagi tasdiqni client'ga muvaffaqiyatli <code>COMMIT</code>dan keyin yuboring.</p>
+<h3>Ruxsat va parametrlar</h3>
+<p><em>Role</em> - ruxsat beriladigan foydalanuvchi yoki guruh. Quyidagi ixtiyoriy mashq uchun lokal test serverida <code>CREATEROLE</code> huquqi va <code>books</code> jadvaliga egalik kerak. Vaqtinchalik ruxsat beramiz, o'qish va o'zgartirish huquqlarini tekshiramiz, so'ng hammasini bekor qilamiz. Natija <code>true | false</code>: role kitoblar jadvalini o'qiy oladi, uni o'zgartirish huquqi yo'q.</p>
+<pre><code class="language-sql">BEGIN;
+CREATE ROLE library_reader_27 NOLOGIN;
+GRANT SELECT ON books TO library_reader_27;
+SELECT has_table_privilege('library_reader_27', 'books', 'SELECT') AS can_read,
+       has_table_privilege('library_reader_27', 'books', 'UPDATE') AS can_edit;
+ROLLBACK;
+</code></pre>
+<p>O'quvchi kiritgan qiymatni SQL matniga qo'shib yozish xatarli. <em>Parameterized query</em> so'rov bilan qiymatni alohida uzatadi. Quyida <code>$1</code> kitob ID'si uchun joy. Dasturda ham database driver'ning parametr uzatish funksiyasidan foydalaning.</p>
+<pre><code class="language-sql">PREPARE book_title(integer) AS SELECT title FROM books WHERE book_id = $1;
+EXECUTE book_title(27);
+DEALLOCATE book_title;
+</code></pre>
+<h3>SQL injection'dan himoya</h3>
+<p>Ism ichidagi apostrof oddiy ma'lumot. Masalan, <code>O'Neil</code> ismini qidirishda ham so'rovning tuzilishi o'zgarmasligi kerak. Java'da <code>PreparedStatement</code> ichidagi <code>?</code> parametr o'rnini bildiradi. <code>setString</code> ismni qiymat sifatida uzatadi. Ism uzunligini tekshirish forma uchun foydali. Baza bilan ishlaganda parametrni alohida uzatish baribir kerak.</p>
+<pre><code class="language-java">static List&lt;Integer&gt; findMemberIds(Connection db, String name) throws SQLException {
+    var ids = new ArrayList&lt;Integer&gt;();
+    String sql = &quot;SELECT member_id FROM members WHERE name = ? ORDER BY member_id&quot;;
+    try (PreparedStatement query = db.prepareStatement(sql)) {
+        query.setString(1, name);
+        try (ResultSet rows = query.executeQuery()) {
+            while (rows.next()) {
+                ids.add(rows.getInt(&quot;member_id&quot;));
+            }
+        }
+    }
+    return ids;
+}
+</code></pre>
+<h2 id="backup">8. Nusxadan tiklash</h2>
+<p><em>Backup</em> - keyin tiklash uchun olingan nusxa. <code>pg_dump</code> bilan bazani arxivga yozing. <em>Restore</em> - shu nusxani qayta ochish. Ikkinchi terminalda bo'sh papkadan boshlang. Yangi bazaga tiklab, qaysi kitob kimda ekanini tekshiring. Asl bazadagi <code>psql</code> ulanishini keyingi mashqlar uchun ochiq qoldiring.</p>
+<pre><code class="language-sh">pg_dump -Fc -d library_27 -f library_27.dump
+createdb library_27_restore
+pg_restore --exit-on-error -d library_27_restore library_27.dump
+psql -X -d library_27_restore -c &quot;SELECT member_id FROM loans WHERE book_id = 27 AND returned_on IS NULL&quot;
+</code></pre>
+<p>Tiklangan bazada javob <code>28</code>, ya'ni Aziz. <em>RPO</em> - uzilish paytida qancha vaqtlik ma'lumotni yo'qotishga yo'l qo'yilishi. <em>RTO</em> - xizmat qancha vaqt ichida tiklanishi kerakligi. Aniq bir vaqtga qaytish uchun PostgreSQL'da boshlang'ich fizik nusxa va uzluksiz arxivlangan WAL, ya'ni o'zgarishlar jurnali kerak.</p>
+<h3>WAL va crash recovery</h3>
+<p><img src="assets/wal.png" alt="WAL yozilishi va checkpoint" /></p>
+<p>Kutubxonachi kitobni qaytarilgan deb belgiladi. PostgreSQL xotirada jadval sahifasini o'zgartiradi va WAL uchun yozuv hosil qiladi. Muhim tartib diskka yozishda: o'zgargan sahifa data file'ga chiqishidan oldin unga tegishli WAL diskka yetgan bo'lishi kerak. Odatdagi sozlamalarda server <code>COMMIT</code> javobini berishdan oldin transaction'ning commit yozuvigacha bo'lgan WAL'ni barqaror xotiraga yozadi. Jadval sahifasi keyinroq yozilishi mumkin.</p>
+<p><em>Checkpoint</em> tiklashni qayerdan boshlash mumkinligini belgilaydi. Server qayta ishga tushganda kerakli WAL yozuvlarini qayta qo'llaydi. Tugallanmagan transaction o'zgarishlari o'quvchiga tasdiqlangan yozuv sifatida ko'rinmaydi. Agar disk butunlay yo'qolsa, tiklash uchun boshqa joyda saqlangan nusxa va WAL arxivi kerak.</p>
+<h2 id="scale">9. Yuklama oshganda</h2>
+<p>Hisobot sekinlashsa, avval sekin so'rovning rejasini, diskdan o'qishni, lock kutish vaqtini va ulanishlar sonini tekshiring. <em>Connection pool</em> ochilgan ulanishni keyingi so'rovga qayta beradi. <em>Replication</em> o'zgarishlarni asosiy serverdan (<em>primary</em>) nusxa serverga (<em>replica</em>) uzatadi. Kechikib ishlagan replica bugun qaytgan kitobni hali ham o'quvchida deb ko'rsatishi mumkin. Darhol tasdiq kerak bo'lsa, primary'dan o'qing.</p>
+<p><em>Cache</em> ko'p so'raladigan natijani vaqtincha saqlaydi. Uni ma'lumot o'zgarganda yangilash yoki amal qilish muddatini tanlash kerak. <em>Materialized view</em> so'rov natijasini bazaning o'zida saqlaydi. Qancha kitob hali qaytmaganini hisoblaymiz, birini qaytarib ko'ramiz va hisobotni yangilaymiz.</p>
+<pre><code class="language-sql">CREATE MATERIALIZED VIEW open_loan_count AS
+SELECT COUNT(*) AS total FROM loans WHERE returned_on IS NULL;
+
+BEGIN;
+SELECT total FROM open_loan_count;
+UPDATE loans SET returned_on = DATE '2026-02-01' WHERE loan_id = 103;
+SELECT total FROM open_loan_count;
+REFRESH MATERIALIZED VIEW open_loan_count;
+SELECT total FROM open_loan_count;
+ROLLBACK;
+</code></pre>
+<p><em>Partitioning</em> bitta mantiqiy jadvalni bo'laklarga ajratadi. Quyidagi kunlik yozuvlar sanasi bo'yicha joylashadi. Yanvar oralig'ining yuqori chegarasi 1-fevralni qamramaydi. Boshqa sanalar uchun alohida bo'lak bor. So'rov sana bilan chegaralansa, PostgreSQL keraksiz bo'laklarni o'tkazib yuborishi mumkin.</p>
+<pre><code class="language-sql">CREATE TABLE loan_events (event_day date NOT NULL, book_id integer NOT NULL)
+    PARTITION BY RANGE (event_day);
+CREATE TABLE loan_events_jan PARTITION OF loan_events
+    FOR VALUES FROM ('2026-01-01') TO ('2026-02-01');
+CREATE TABLE loan_events_other PARTITION OF loan_events DEFAULT;
+
+INSERT INTO loan_events VALUES (DATE '2026-01-27', 27), (DATE '2026-02-01', 27);
+SELECT event_day, tableoid::regclass AS partition_name
+FROM loan_events ORDER BY event_day;
+</code></pre>
+<p><em>Sharding</em> ma'lumotni bir nechta database server'ga taqsimlaydi. Masalan, filial ID'siga qarab so'rovni tegishli serverga yuborasiz. Bitta filial juda band bo'lsa, shu serverga yuk ko'payadi. Barcha filiallar bo'yicha hisobot olish uchun natijalarni yana birlashtirish kerak. <a href="https://www.postgresql.org/docs/current/ddl-partitioning.html">PostgreSQL partitioning</a></p>
+<p><img src="assets/scaling.png" alt="Replica va shard bo'yicha yo'naltirish" /></p>
+<p>Chizmaning chapida ikkala server bir xil filial ma'lumotini saqlaydi. O'ngida 27-filial A serverida, 28-filial B serverida. Shard'ning o'z replica'si ham bo'lishi mumkin.</p>
+<h3>Mashhur postning like hisoblagichi</h3>
+<p>Bir postga birdan ko'p odam kirganini tasavvur qiling. Har safar sahifa ochilganda <code>likes</code> jadvalidan aniq sonni hisoblash uchun postga mos yozuvlarni sanash kerak. Index mos yozuvlarni topishga yordam beradi. O'qish ko'payganda oldindan saqlangan <code>likes_count</code> arzonroq tushishi mumkin. &quot;Justin Bieber muammosi&quot; shu holatni tushuntirish uchun ishlatiladigan nom. Quyidagi 27-raqamli post o'quv misoli.</p>
+<pre><code class="language-sql">CREATE TABLE posts (
+    post_id integer PRIMARY KEY,
+    likes_count bigint NOT NULL DEFAULT 0 CHECK (likes_count &gt;= 0)
+);
+CREATE TABLE likes (
+    post_id integer REFERENCES posts,
+    member_id integer REFERENCES members,
+    PRIMARY KEY (post_id, member_id)
+);
+INSERT INTO posts (post_id) VALUES (27);
+
+PREPARE like_post(integer, integer) AS
+WITH added AS (
+    INSERT INTO likes (post_id, member_id) VALUES ($1, $2)
+    ON CONFLICT (post_id, member_id) DO NOTHING RETURNING post_id
+)
+UPDATE posts AS p SET likes_count = p.likes_count + 1
+FROM added WHERE p.post_id = added.post_id;
+
+EXECUTE like_post(27, 27);
+EXECUTE like_post(27, 27);
+EXECUTE like_post(27, 28);
+SELECT likes_count FROM posts WHERE post_id = 27;
+DEALLOCATE like_post;
+</code></pre>
+<p>27-raqamli a'zoning ikkinchi so'rovi tarmoqdagi takroriy urinish bo'lishi mumkin. Juft kalit takrorni to'sadi. <code>RETURNING</code> faqat yangi yozuv qaytargani uchun counter bir marta oshadi. Uchta so'rovdan keyin ikkita like bor. Like'ni qaytarib olishda ham faqat rostdan o'chgan yozuv hisobdan ayriladi.</p>
+<pre><code class="language-sql">WITH removed AS (
+    DELETE FROM likes WHERE post_id = 27 AND member_id = 28 RETURNING post_id
+)
+UPDATE posts AS p SET likes_count = p.likes_count - 1
+FROM removed WHERE p.post_id = removed.post_id;
+
+SELECT p.likes_count, COUNT(l.member_id) AS actual_count
+FROM posts AS p LEFT JOIN likes AS l USING (post_id)
+WHERE p.post_id = 27 GROUP BY p.post_id;
+</code></pre>
+<p>Endi har bir yangi like bitta post qatorini yangilaydi. Shu qator uchun yozuvchilar navbat kutsa, bu <em>hot row</em> deyiladi. Lock kutish vaqti o'ssa, counter'ni bir nechta qatorga bo'lib yozish mumkin. Ekrandagi son biroz kechikishi mumkin bo'lsa, o'zgarishlarni guruhlab hisoblash ham mumkin. Ikkala usulda ham <code>likes</code> yozuvlari orqali sonni qayta tekshirasiz.</p>
+<h2 id="storage">10. Ma'lumot diskda qanday saqlanadi?</h2>
+<p>PostgreSQL'ning odatiy jadvali qatorlarni <em>heap</em> deb ataladigan joyda sahifalarga (<em>pages</em>) joylaydi. <em>MVCC</em> bir yozuvning turli versiyalari orqali har bir transaction'ga tegishli holatni ko'rsatadi. Kitob qaytarilganda yangi row versiyasi yoziladi. Eski versiya hech bir snapshot uchun kerak bo'lmay qolgach, <code>VACUUM</code> uning joyini qayta ishlatishga tayyorlaydi.</p>
+<pre><code class="language-sql">SELECT pg_relation_size('loans') AS heap_bytes,
+       pg_indexes_size('loans') AS index_bytes;
+</code></pre>
+<p>Natija baytlarda chiqadi. Hajm PostgreSQL sozlamalari va jadval tarixi bilan o'zgaradi. <em>Row store</em> bitta loan'ning bir nechta ustunini birga olishga qulay. <em>Column store</em> ma'lumotni ustunma-ustun saqlaydi. Masalan, yillik hisobotga faqat sana va miqdor kerak bo'lsa, shu ustunlarni o'qish kifoya.</p>
+<h2 id="data">11. Mashq ma'lumoti va psql</h2>
+<p><em>Synthetic dataset</em> - mashq uchun yaratilgan sun'iy yozuvlar. Kutubxona misoliga qo'shimcha 27 ta a'zo tayyorlash uchun ikkita usul bor. Saytdan CSV oling yoki PostgreSQL ichida bir xil natijani qayta yarating.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Generator</th>
+<th>Qanday ishlatiladi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.mockaroo.com/">Mockaroo</a></td>
+<td>27 qator tanlang. Avval qator raqami, keyin ism maydonini qo'ying. CSV'ni sarlavhasi bilan oling.</td>
+</tr>
+<tr>
+<td><a href="https://generatedata.com/">generatedata.com</a></td>
+<td>Ikki ustun qo'shing: ketma-ket ID va ism. 27 qatorni CSV qilib oling.</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">CREATE TEMP TABLE sample_members (member_id integer PRIMARY KEY, name text NOT NULL);
+INSERT INTO sample_members
+SELECT n, 'Reader ' || n FROM generate_series(1, 27) AS ids(n);
+SELECT COUNT(*) AS rows, MAX(member_id) AS last_id FROM sample_members;
+</code></pre>
+<p>Natija <code>27 | 27</code>. CSV yo'lini ham sinash uchun faylni <code>members_27.csv</code> nomi bilan <code>psql</code> ishga tushgan papkaga saqlang. Quyidagi buyruqlarni <code>psql</code> ichida bajaring. Ular CSV'ni boshqa vaqtinchalik jadvalga oladi. Header tashlab ketiladi, qiymatlar ustunlar tartibida olinadi.</p>
+<pre><code class="language-psql">CREATE TEMP TABLE imported_members (member_id integer PRIMARY KEY, name text NOT NULL);
+\copy imported_members (member_id, name) FROM 'members_27.csv' WITH (FORMAT csv, HEADER true)
+SELECT COUNT(*) AS imported_rows FROM imported_members;
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>psql command</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\conninfo</code>, <code>\l</code>, <code>\c library_27</code></td>
+<td>Ulanishni ko'rish, bazalarni sanash, boshqa bazaga o'tish</td>
+</tr>
+<tr>
+<td><code>\dt</code>, <code>\d books</code>, <code>\d+ loans</code></td>
+<td>Jadvallar, ustunlar, kalitlar va index'larni ko'rish</td>
+</tr>
+<tr>
+<td><code>\dn</code>, <code>\du</code></td>
+<td>Schema va role'larni ko'rish</td>
+</tr>
+<tr>
+<td><code>\timing on</code>, <code>\q</code></td>
+<td>Vaqtni o'lchash, client'dan chiqish</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practice">12. Mustaqil mashqlar</h2>
+<h3>Kutubxona tuzilishi</h3>
+<p>Quyidagi 15 vazifa uchun boshqa bo'sh mashq bazasida ishlang. <code>books</code> bu safar muallifga bog'langan asarni bildiradi. Vazifalarni tartib bilan bajaring. 12-vazifa oldidan o'chirish qaysi qatorlarga ta'sir qilishini aytib ko'ring.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Muallifga ID, majburiy ism va ixtiyoriy mamlakat ajrating.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Uch mamlakatdan bittadan muallif kiriting. ID'lari 27, 28 va 29 bo'lsin.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Kitobga ID, majburiy nom va ixtiyoriy nashr yili ajrating.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Beshta kitob kiriting. Birining yili noma'lum, bittasi 1890-yilda chiqqan bo'lsin.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Yili bo'sh qolgan kitoblarga 2020 yozing. O'zgarishni RETURNING bilan ko'ring.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Kitobga muallif ID'sini qo'shing va foreign key'ga nom bering.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Mashq uchun muallif ismini UNIQUE qiling. Haqiqiy katalogda ismdoshlarni qanday saqlaysiz?</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ikki kitobni bitta UPDATE orqali 27-raqamli muallifga bog'lang.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1900-yildan oldingi kitoblarni o'chiring. Qaysi nomlar o'chganini chiqaring.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>A'zolar jadvalini yarating. Uchta ism va a'zolik sanasini birdan kiriting.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Kitob va toifani oraliq jadvalda bog'lang. Bir juftlik ikki marta yozilishini to'sing.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Muallif uchun ON DELETE CASCADE o'rnating. O'chirishni transaction ichida sinab, bekor qiling.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Shu katalog nusxasida yilni 1000 va 2026 oralig'ida saqlaydigan CHECK qo'shing.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>27-raqamli muallif kitoblarini 28-ga o'tkazing va eski muallifni shu transaction ichida o'chiring.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>5-bo'limdagi identity mashqini takrorlang. Har bir TRUNCATE'dan keyingi ID'ni ayting.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Maoshlarni tahlil qilish</h3>
+<p>Quyidagi ma'lumotni asosiy mashq bazasi <code>library_27</code> ga kiriting. Har bir qator bitta xodim. Masalan, 27-raqamli xodim Shoxruh savdo bo'limida ishlaydi. Quyida shu jadval uchun 15 ta savol bor.</p>
+<pre><code class="language-sql">CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    department VARCHAR(50),
+    salary NUMERIC,
+    hire_date DATE,
+    city VARCHAR(50)
+);
+
+INSERT INTO employees (name, department, salary, hire_date, city) VALUES
+('Ali', 'IT', 5000, '2020-01-15', 'Toshkent'),
+('Vali', 'Sales', 3500, '2021-03-10', 'Samarqand'),
+('Guli', 'IT', 6000, '2019-05-20', 'Toshkent'),
+('Olim', 'HR', 4000, '2022-01-01', 'Buxoro'),
+('Zuhra', 'Sales', 4200, '2020-11-12', 'Toshkent'),
+('Anvar', 'IT', 5500, '2023-02-01', 'Samarqand'),
+('Dilshod', 'Marketing', 4800, '2021-07-15', 'Toshkent'),
+('Sevara', 'Finance', 5200, '2019-11-30', 'Namangan'),
+('Javohir', 'IT', 6200, '2018-08-22', 'Toshkent'),
+('Maftuna', 'HR', 3800, '2022-03-18', 'Samarqand'),
+('Rashid', 'Sales', 4100, '2020-06-25', 'Andijon'),
+('Nodira', 'IT', 5800, '2021-09-10', 'Toshkent'),
+('Bekzod', 'Marketing', 4500, '2023-01-05', 'Buxoro'),
+('Shahnoza', 'Finance', 5300, '2020-04-12', 'Toshkent'),
+('Jasur', 'IT', 5100, '2022-07-30', 'Samarqand'),
+('Fotima', 'Sales', 3600, '2021-12-05', 'Qarshi'),
+('Sanjar', 'IT', 6500, '2017-10-20', 'Toshkent'),
+('Malika', 'HR', 4200, '2023-03-15', 'Toshkent'),
+('Islom', 'Marketing', 4700, '2020-09-08', 'Samarqand'),
+('Kamola', 'Finance', 5400, '2019-12-25', 'Andijon'),
+('Sherzod', 'IT', 5900, '2021-05-14', 'Toshkent'),
+('Dilobar', 'Sales', 3900, '2022-08-20', 'Buxoro'),
+('Farruh', 'IT', 6300, '2018-03-30', 'Namangan'),
+('Gulnora', 'Marketing', 4400, '2023-04-22', 'Toshkent'),
+('Aziz', 'Finance', 5600, '2019-07-17', 'Samarqand'),
+('Madina', 'IT', 5400, '2020-10-11', 'Toshkent'),
+('Shoxruh', 'Sales', 3700, '2021-11-19', 'Qarshi'),
+('Zarina', 'HR', 4100, '2022-05-28', 'Toshkent'),
+('Rustam', 'Marketing', 4900, '2020-02-14', 'Andijon'),
+('Nigora', 'Finance', 5700, '2018-12-01', 'Buxoro');
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Savol</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Ism va maoshlarni chiqaring.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Kimning maoshi 4500 dan yuqori?</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Eng yangi xodimdan boshlang. Sana teng bo'lsa, ID bo'yicha tartiblang.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Har bir bo'lim nomini bir marta chiqaring.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Maoshi eng yuqori uch xodimni toping.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Kimning ismi A bilan boshlanadi?</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Bir oylik jami maosh qancha?</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Har bir bo'limda nechta xodim bor?</td>
+</tr>
+<tr>
+<td>9</td>
+<td>2020-yil boshidan 2022-yil oxirigacha kim ishga kirgan?</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Toshkent yoki Samarqanddagi xodimlarni toping.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Qaysi bo'limda o'rtacha maosh 4000 dan yuqori?</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Eng yuqori maoshni subquery bilan toping. Shu maoshni oladiganlarning hammasini chiqaring.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Eng kam maoshi ham 3000 dan yuqori bo'lgan shaharlarni qoldiring.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>ROLLUP bilan bo'limlar jami va umumiy summani chiqaring.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>CASE bilan maoshga belgi bering: 5000 dan yuqori High, 3500-5000 Medium, qolganlari Low.</td>
+</tr>
+</tbody>
+</table></div>
+<details>
+<summary>Javoblarni tekshirish</summary>
+<pre><code class="language-sql">SELECT id, name, department FROM employees WHERE id = 27;
+
+SELECT name, department, salary FROM employees
+WHERE salary = (SELECT MAX(salary) FROM employees);
+
+SELECT department, COUNT(*) AS staff, SUM(salary) AS payroll
+FROM employees GROUP BY ROLLUP (department)
+ORDER BY department NULLS LAST;
+</code></pre>
+<p>Eng katta maosh Sanjarniki - 6500. <code>ROLLUP</code> bergan oxirgi qatorda 30 xodim va jami 147300 chiqadi. Bu qatorni bo'limlar qatorlari bilan yana qo'shsangiz, xodimlar ikki marta sanaladi.</p>
+</details>
+<p>Keyingi mashq uchun bir hafta davomida qaysi kitoblar hali qaytmaganini ko'rsatadigan hisobot tuzing. Sana chegaralarini belgilang, qaytarilgan kitob bilan sinang, keyin rejasini o'qing.</p>
+</main></div></body></html>

@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PostgreSQL Handbook</title><link rel="stylesheet" href="reader.css"><script defer src="reader.js"></script></head>
+<body><a class="skip" href="#book">Skip to content</a>
+<header><a href="#book">PostgreSQL Handbook</a><div class="controls"><nav class="languages" aria-label="Language"><a href="index.html" hreflang="uz" lang="uz" aria-label="O'zbekcha">UZ</a><a href="en.html" hreflang="en" lang="en" aria-label="English" aria-current="page">EN</a></nav>
+<a href="https://github.com/akarshiev/database-learning-notes">GitHub</a></div></header>
+<div class="layout"><aside><nav aria-label="Contents"><b>Contents</b><a href="#start">1. First connection</a><a href="#model">2. Tables, types and keys</a><a href="#crud">3. CRUD and filtering</a><a href="#reports">4. Joins and reports</a><a href="#change">5. Schema changes</a><a href="#plans">6. Query plans and indexes</a><a href="#transactions">7. Transactions and access</a><a href="#backup">8. Backup and recovery</a><a href="#scale">9. Scaling reads and writes</a><a href="#storage">10. Storage and workload</a><a href="#data">11. Fake datasets and psql</a><a href="#practice">12. Practice</a></nav></aside>
+<main id="book"><h1>PostgreSQL handbook</h1>
+<p>Who has library book 27? First record the book, the member and the loan as separate facts. Then join them to answer the question. Follow the same records through schema design, reporting, recovery and scaling.</p>
+<h2>Contents</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Topic</th>
+<th>What you can check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="#start">First connection</a></td>
+<td>Open a practice database</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="#model">Tables, types and keys</a></td>
+<td>Model a library</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="#crud">CRUD and filtering</a></td>
+<td>Find the open loan</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="#reports">Joins and reports</a></td>
+<td>Include members with zero loans</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="#change">Schema changes</a></td>
+<td>Compare DELETE and TRUNCATE</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="#plans">Query plans and indexes</a></td>
+<td>Read a plan</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="#transactions">Transactions and access</a></td>
+<td>Undo a return and test a reader role</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="#backup">Backup and recovery</a></td>
+<td>Restore into a fresh database</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="#scale">Scaling reads and writes</a></td>
+<td>Refresh a report and route rows</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="#storage">Storage and workload</a></td>
+<td>Choose row or column storage</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="#data">Fake datasets and psql</a></td>
+<td>Generate or import 27 rows</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="#practice">Practice</a></td>
+<td>Library design and payroll analysis</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="start">1. First connection</h2>
+<p>A database holds related records. PostgreSQL is a relational database system that stores those records in tables, executes SQL and enforces access rules. <code>psql</code> is its interactive terminal client. Other data models suit different questions. A key-value store can look up a session by ID, a document store can retrieve a whole catalog entry, and a graph database can follow several links between people.</p>
+<h3>Database families</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Example question</th>
+<th>Design cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relational</td>
+<td>Which member borrowed copy 27?</td>
+<td>Keys and joins connect facts across tables.</td>
+</tr>
+<tr>
+<td>Key-value</td>
+<td>Is session 27 active?</td>
+<td>Fast lookup by a known key. Other searches need another structure.</td>
+</tr>
+<tr>
+<td>Document</td>
+<td>What fields describe this edition?</td>
+<td>Embedding simplifies reading one item. Repeated author details need coordinated updates.</td>
+</tr>
+<tr>
+<td>Graph</td>
+<td>Which authors share collaborators within two steps?</td>
+<td>Model people as nodes and collaborations as edges.</td>
+</tr>
+<tr>
+<td>Wide-column</td>
+<td>What happened in branch 27 today?</td>
+<td>Choose a partition key for the expected reads.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Start with a running PostgreSQL server, its client tools and a role allowed to create a database. Run these commands in your shell. Work through the SQL blocks in order in the same session. Use a second terminal for the backup exercise. Start a fresh practice database for each run. <a href="https://www.postgresql.org/download/">Install PostgreSQL</a></p>
+<pre><code class="language-sh">createdb library_27
+psql -X -v ON_ERROR_STOP=1 -d library_27
+</code></pre>
+<pre><code class="language-sql">SELECT current_database() AS database_name, 27 AS book_id;
+</code></pre>
+<h2 id="model">2. Tables, types and keys</h2>
+<p>Each row in <code>books</code> represents one physical copy. A primary key identifies a row. A foreign key links it to an existing row. One member can have many loans. Over time a book can be borrowed by many members. The loans table records that many-to-many relationship and the dates of each exchange. For a one-to-one member profile, use the member ID as both the profile's primary key and a foreign key to members.</p>
+<p><img src="assets/library.png" alt="Library records" /></p>
+<p>Choose types before adding constraints. A type controls what a column can hold. A constraint enforces a rule about those values. A missing return date (<code>NULL</code>) represents an open loan. Separate <code>NOT NULL</code> constraints make the two IDs and the borrowing date mandatory.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>PostgreSQL type</th>
+<th>Example</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>integer</code>, <code>bigint</code></td>
+<td><code>27</code></td>
+<td>Whole counts or IDs</td>
+</tr>
+<tr>
+<td><code>numeric(8,2)</code>, <code>real</code></td>
+<td><code>27.50</code></td>
+<td>Exact decimal for a fee, approximate float for a measurement</td>
+</tr>
+<tr>
+<td><code>text</code>, <code>varchar(n)</code>, <code>char(n)</code></td>
+<td><code>'SQL'</code></td>
+<td>Text, limited length, fixed padded length</td>
+</tr>
+<tr>
+<td><code>date</code>, <code>timestamptz</code>, <code>interval</code></td>
+<td><code>DATE '2026-01-27'</code></td>
+<td>Calendar day, instant, duration</td>
+</tr>
+<tr>
+<td><code>boolean</code>, <code>uuid</code>, <code>jsonb</code></td>
+<td><code>true</code></td>
+<td>Flag, identifier, structured document</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">CREATE TABLE members (
+    member_id integer PRIMARY KEY,
+    name text NOT NULL,
+    email text NOT NULL UNIQUE
+);
+
+CREATE TABLE books (
+    book_id integer PRIMARY KEY,
+    title text NOT NULL
+);
+
+CREATE TABLE loans (
+    loan_id integer PRIMARY KEY,
+    member_id integer NOT NULL REFERENCES members ON DELETE RESTRICT,
+    book_id integer NOT NULL REFERENCES books ON DELETE RESTRICT,
+    borrowed_on date NOT NULL DEFAULT CURRENT_DATE,
+    returned_on date,
+    CHECK (returned_on &gt;= borrowed_on)
+);
+
+CREATE UNIQUE INDEX loans_one_open_per_book
+    ON loans (book_id) WHERE returned_on IS NULL;
+</code></pre>
+<p>The partial unique index enforces one open loan per copy, including when two librarians lend it at the same time. Closed loans can share the same book ID. Choose foreign key actions to match the life of the record. <code>RESTRICT</code> preserves referenced history. <code>CASCADE</code> removes dependent rows. <code>SET NULL</code> clears an optional reference. <code>SET DEFAULT</code> needs a valid replacement. The default action is <code>NO ACTION</code>, whose check can be postponed if the constraint is declared deferrable.</p>
+<h2 id="crud">3. CRUD and filtering</h2>
+<p>CRUD stands for create, read, update and delete. Insert the parent records before their loans so each reference resolves. Keeping one member with no loans gives us a way to check our reports later.</p>
+<pre><code class="language-sql">INSERT INTO members (member_id, name, email) VALUES
+    (27, 'Laylo', 'laylo@example.test'),
+    (28, 'Aziz',  'aziz@example.test'),
+    (29, 'Lola',  'lola@example.test');
+
+INSERT INTO books (book_id, title) VALUES
+    (27, 'SQL Field Notes'), (28, 'Query Plans'), (29, 'Data Models');
+
+INSERT INTO loans (loan_id, member_id, book_id, borrowed_on, returned_on) VALUES
+    (101, 27, 27, DATE '2026-01-01', DATE '2026-01-10'),
+    (102, 27, 28, DATE '2026-01-27', NULL),
+    (103, 28, 27, DATE '2026-01-27', NULL);
+</code></pre>
+<pre><code class="language-sql">SELECT m.name, b.title, l.borrowed_on
+FROM loans AS l
+JOIN members AS m ON m.member_id = l.member_id
+JOIN books AS b ON b.book_id = l.book_id
+WHERE l.book_id = 27 AND l.returned_on IS NULL;
+</code></pre>
+<p>The result is Aziz, the title and January 27. Laylo's earlier loan has a return date, so the filter skips it. Use <code>IN</code> to match any listed value, <code>BETWEEN</code> for an inclusive range and <code>LIKE 'L%'</code> for names starting with L. A unique ordering makes pagination predictable.</p>
+<pre><code class="language-sql">SELECT name FROM members
+WHERE name LIKE 'L%' AND member_id BETWEEN 27 AND 29
+ORDER BY member_id LIMIT 1 OFFSET 1;
+
+SELECT DISTINCT book_id FROM loans
+WHERE member_id IN (27, 28) ORDER BY book_id;
+</code></pre>
+<p>To try an edit, give a temporary catalog entry its own ID. <code>RETURNING</code> shows the row actually changed. The final delete targets that same entry.</p>
+<pre><code class="language-sql">INSERT INTO books (book_id, title) VALUES (30, 'Working title');
+UPDATE books SET title = 'SQL Workbook' WHERE book_id = 30 RETURNING title;
+DELETE FROM books WHERE book_id = 30 RETURNING book_id;
+</code></pre>
+<h2 id="reports">4. Joins and reports</h2>
+<p>A left join keeps a member even when no loan matches. Count a loan column because the unmatched member still contributes one output row to <code>COUNT(*)</code>. An aggregate summarizes a group. <code>WHERE</code> filters input rows and <code>HAVING</code> filters completed groups.</p>
+<pre><code class="language-sql">SELECT m.name, COUNT(l.loan_id) AS loans
+FROM members AS m LEFT JOIN loans AS l USING (member_id)
+GROUP BY m.member_id, m.name
+ORDER BY m.member_id;
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th style="text-align:right">Loans</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Laylo</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>Aziz</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Lola</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">SELECT member_id, COUNT(*) AS loans
+FROM loans GROUP BY member_id HAVING COUNT(*) &gt;= 2;
+
+SELECT member_id, COUNT(*) AS loans
+FROM loans GROUP BY ROLLUP (member_id)
+ORDER BY member_id NULLS LAST;
+</code></pre>
+<p>Member 27 is the only group with two loans. The rollup adds a grand total of three. For two dimensions, rollup gives hierarchical subtotals, cube includes all combinations, and grouping sets let you choose the subtotals explicitly.</p>
+<p>Ask the same question two ways. The correlated subquery looks for a loan for the current book. Set difference subtracts every borrowed ID from the catalog. Both return only book 29.</p>
+<pre><code class="language-sql">SELECT b.book_id FROM books AS b
+WHERE NOT EXISTS (SELECT 1 FROM loans AS l WHERE l.book_id = b.book_id);
+
+SELECT book_id FROM books EXCEPT SELECT book_id FROM loans;
+</code></pre>
+<p>Normalization gives each fact a home. A member's current name depends on the member ID, while the borrowing date depends on the loan ID. Denormalization stores selected results again for faster reads. Section 9 shows how a stored report can fall behind the underlying records.</p>
+<h2 id="change">5. Schema changes</h2>
+<p>To add a required shelf number to an existing catalog, add the column, populate existing rows, then make it mandatory. Set a default for future inserts. In a busy system, coordinate the migration with application writes and account for locks while the table changes.</p>
+<pre><code class="language-sql">ALTER TABLE books ADD COLUMN shelf integer;
+UPDATE books SET shelf = 27;
+ALTER TABLE books ALTER COLUMN shelf SET DEFAULT 27;
+ALTER TABLE books ALTER COLUMN shelf SET NOT NULL;
+ALTER TABLE books RENAME COLUMN shelf TO shelf_no;
+SELECT book_id, shelf_no FROM books ORDER BY book_id;
+</code></pre>
+<p>To change a foreign key action, drop the named constraint and add its replacement in one transaction. The optional member reference below allows a note to survive deletion of its member. The example rolls back the schema edit. For updates to a referenced key, specify an ON UPDATE action.</p>
+<pre><code class="language-sql">BEGIN;
+CREATE TEMP TABLE reading_notes (
+    note_id integer PRIMARY KEY,
+    member_id integer
+);
+-- Use a separate temporary parent for the migration exercise.
+CREATE TEMP TABLE reading_members (id integer PRIMARY KEY);
+INSERT INTO reading_members VALUES (27);
+ALTER TABLE reading_notes ADD CONSTRAINT note_member
+    FOREIGN KEY (member_id) REFERENCES reading_members ON DELETE RESTRICT;
+INSERT INTO reading_notes VALUES (1, 27);
+ALTER TABLE reading_notes DROP CONSTRAINT note_member;
+ALTER TABLE reading_notes ADD CONSTRAINT note_member
+    FOREIGN KEY (member_id) REFERENCES reading_members ON DELETE SET NULL;
+DELETE FROM reading_members WHERE id = 27;
+SELECT note_id, member_id IS NULL AS member_cleared FROM reading_notes;
+ROLLBACK;
+</code></pre>
+<p>Both operations keep the table definition. PostgreSQL logs a truncate and can roll it back. By default it also keeps the identity sequence advancing. Explicitly request a restart to reuse the starting value. <code>DROP TABLE</code> removes the table definition as well.</p>
+<pre><code class="language-sql">CREATE TEMP TABLE import_queue (
+    id integer GENERATED ALWAYS AS IDENTITY (START WITH 27),
+    title text
+);
+INSERT INTO import_queue (title) VALUES ('A') RETURNING id;
+DELETE FROM import_queue WHERE id = 27;
+INSERT INTO import_queue (title) VALUES ('B') RETURNING id;
+TRUNCATE import_queue CONTINUE IDENTITY;
+INSERT INTO import_queue (title) VALUES ('C') RETURNING id;
+TRUNCATE import_queue RESTART IDENTITY;
+INSERT INTO import_queue (title) VALUES ('D') RETURNING id;
+</code></pre>
+<p>Returned IDs: <code>27, 28, 29, 27</code>.</p>
+<h2 id="plans">6. Query plans and indexes</h2>
+<p>A query passes through parsing, analysis, rewriting, planning and execution. A B-tree index can support equality, range and ordered lookups. This composite index starts with the equality key, then matches the requested ordering. The final ID breaks ties on the same day. Each extra index also adds storage and write work.</p>
+<pre><code class="language-sql">CREATE INDEX loans_member_history
+    ON loans (member_id, borrowed_on DESC, loan_id DESC);
+ANALYZE loans;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT loan_id, borrowed_on FROM loans
+WHERE member_id = 27 ORDER BY borrowed_on DESC, loan_id DESC LIMIT 2;
+</code></pre>
+<p>Compare estimated rows with actual rows at the scan. Read <code>loops</code> alongside per-loop row counts. A sequential scan on three rows can be cheaper than using the index. On a larger table, a parallel plan may split work among workers and combine it at <code>Gather</code> or <code>Gather Merge</code>. Worker startup costs matter on short queries. GIN can index elements in arrays or documents. BRIN summarizes page ranges and is useful when values track physical row order. <a href="https://www.postgresql.org/docs/current/using-explain.html">PostgreSQL EXPLAIN</a></p>
+<h3>Inside a B-tree</h3>
+<p><img src="assets/btree.png" alt="B-tree lookup for 27" /></p>
+<p>Start at the root. Its separator keys route 27 to the middle leaf, where an index entry points to a heap tuple. For a range ending at 45, continue along adjacent leaves. A large tree can have several internal levels. Inserting into a full page may split it and update its parent. The drawing uses three leaves so you can trace the lookup by hand. <a href="https://www.postgresql.org/docs/current/btree.html">PostgreSQL B-tree implementation</a></p>
+<h2 id="transactions">7. Transactions and access</h2>
+<p>Within the transaction the librarian sees the tentative return date. After rollback the loan is open again. On competing updates to the same row, one writer may wait. The condition on <code>returned_on</code> also prevents overwriting a completed return.</p>
+<pre><code class="language-sql">BEGIN;
+UPDATE loans SET returned_on = DATE '2026-02-01'
+WHERE book_id = 27 AND returned_on IS NULL RETURNING loan_id, returned_on;
+ROLLBACK;
+SELECT loan_id FROM loans WHERE book_id = 27 AND returned_on IS NULL;
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ACID property</th>
+<th>Meaning in the library</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Atomicity</td>
+<td>A batch of edits commits together</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Committed data respects the declared rules</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>A reader sees a snapshot governed by the isolation level</td>
+</tr>
+<tr>
+<td>Durability</td>
+<td>A normally committed return survives a server restart</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the default Read Committed level each statement sees a fresh snapshot. Repeatable Read uses one transaction snapshot for successive reads. At Serializable, retry the whole transaction on a serialization failure. Keep transactions short so other sessions spend less time waiting.</p>
+<h3>A transfer of 27</h3>
+<p>The fixture has both accounts. A single transaction transfers 27 and commits both updates. In an application, verify that both account IDs matched, abort on a missing account or insufficient funds, and lock accounts in a consistent order. An isolation level determines what concurrent readers and writers can observe.</p>
+<pre><code class="language-sql">CREATE TEMP TABLE accounts (
+    id integer PRIMARY KEY,
+    balance integer NOT NULL CHECK (balance &gt;= 0)
+);
+INSERT INTO accounts VALUES (1, 100), (2, 10);
+BEGIN;
+UPDATE accounts SET balance = balance - 27 WHERE id = 1;
+UPDATE accounts SET balance = balance + 27 WHERE id = 2;
+COMMIT;
+SELECT id, balance FROM accounts ORDER BY id;
+</code></pre>
+<p>The balances are 73 and 37, still totaling 110. If the credit fails, roll back the transaction. Acknowledge a successful transfer to the client after commit.</p>
+<h3>Permissions and parameters</h3>
+<p>Run this optional block as the table owner with permission to create roles, on a practice cluster with the role name available. In the fresh database the result is <code>true | false</code>. Rollback removes the role and its grant.</p>
+<pre><code class="language-sql">BEGIN;
+CREATE ROLE library_reader_27 NOLOGIN;
+GRANT SELECT ON books TO library_reader_27;
+SELECT has_table_privilege('library_reader_27', 'books', 'SELECT') AS can_read,
+       has_table_privilege('library_reader_27', 'books', 'UPDATE') AS can_edit;
+ROLLBACK;
+</code></pre>
+<p>Bind user values separately from the statement through the database driver. Here PostgreSQL's prepared statement accepts an integer and returns the matching title. For a user-selected sort column, map choices to a short list of known column names. <a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">OWASP SQL injection prevention</a></p>
+<pre><code class="language-sql">PREPARE book_title(integer) AS SELECT title FROM books WHERE book_id = $1;
+EXECUTE book_title(27);
+DEALLOCATE book_title;
+</code></pre>
+<h3>SQL injection prevention</h3>
+<p>This JDBC method accepts an open connection and a member name, including names such as <code>O'Neil</code>. It selects only the fields needed for the result. The driver binds the value separately. For a dynamic sort order, select the SQL fragment from a fixed map of permitted choices. Give the search endpoint a role with only the reads it needs. <a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">OWASP prevention guide</a></p>
+<pre><code class="language-java">static List&lt;Integer&gt; findMemberIds(Connection db, String name) throws SQLException {
+    var ids = new ArrayList&lt;Integer&gt;();
+    String sql = &quot;SELECT member_id FROM members WHERE name = ? ORDER BY member_id&quot;;
+    try (PreparedStatement query = db.prepareStatement(sql)) {
+        query.setString(1, name);
+        try (ResultSet rows = query.executeQuery()) {
+            while (rows.next()) {
+                ids.add(rows.getInt(&quot;member_id&quot;));
+            }
+        }
+    }
+    return ids;
+}
+</code></pre>
+<h2 id="backup">8. Backup and recovery</h2>
+<p>In another shell, use an empty working directory and a fresh restore database. A custom-format dump contains the database's schema and data. Cluster-wide roles require separate handling. Validate the restore by reading a meaningful record, and time the exercise to estimate recovery time.</p>
+<pre><code class="language-sh">pg_dump -Fc -d library_27 -f library_27.dump
+createdb library_27_restore
+pg_restore --exit-on-error -d library_27_restore library_27.dump
+psql -X -d library_27_restore -c &quot;SELECT member_id FROM loans WHERE book_id = 27 AND returned_on IS NULL&quot;
+</code></pre>
+<p>The restored answer is member 28. RPO sets the acceptable data-loss window. RTO sets the recovery-time target. Point-in-time recovery requires a physical base backup and a continuous series of archived write-ahead log (WAL) records through the target time. <a href="https://www.postgresql.org/docs/current/backup.html">PostgreSQL backup and restore</a></p>
+<h3>Write-ahead logging</h3>
+<p><img src="assets/wal.png" alt="WAL flush and checkpoint" /></p>
+<p>With ordinary durable settings, PostgreSQL flushes WAL through the commit record before acknowledging a local commit. It may modify buffers in memory earlier. The write-ahead rule concerns persistent writes: the WAL describing a dirty page must reach stable storage before that page does. Group commit can share a flush across several transactions.</p>
+<p>Recovery starts from the redo position recorded for a checkpoint and replays the required WAL. Uncommitted work stays invisible. A physical standby can consume the same WAL stream. Losing the storage device requires an independent recovery copy. <a href="https://www.postgresql.org/docs/current/wal-intro.html">PostgreSQL WAL introduction</a></p>
+<h2 id="scale">9. Scaling reads and writes</h2>
+<p>Measure the slow query, disk reads, lock waits and connection count before changing the architecture. Bound the connection pool so the server can finish work under load. Route delay-tolerant reports to a read replica. For a read immediately after a return, use the primary or wait for the replica to catch up. A mistaken deletion can reach replicas too, so keep recoverable backups.</p>
+<p>A cache needs an expiry or invalidation rule. A materialized view stores a query result in the database until refreshed. The three reads below give 2, 2 and 1. The rollback restores the loan and the report for the following exercises.</p>
+<pre><code class="language-sql">CREATE MATERIALIZED VIEW open_loan_count AS
+SELECT COUNT(*) AS total FROM loans WHERE returned_on IS NULL;
+
+BEGIN;
+SELECT total FROM open_loan_count;
+UPDATE loans SET returned_on = DATE '2026-02-01' WHERE loan_id = 103;
+SELECT total FROM open_loan_count;
+REFRESH MATERIALIZED VIEW open_loan_count;
+SELECT total FROM open_loan_count;
+ROLLBACK;
+</code></pre>
+<p>Partition a large event table by a key that queries actually filter. The January partition includes its lower bound and excludes its upper bound. The default partition receives the February row. Inspect <code>tableoid</code> to see the physical destination. Sharding goes further by routing keys across separate database nodes. A stable library branch ID can keep branch-local work together. A popular branch can still overload its shard, and cross-branch totals require combining results.</p>
+<pre><code class="language-sql">CREATE TABLE loan_events (event_day date NOT NULL, book_id integer NOT NULL)
+    PARTITION BY RANGE (event_day);
+CREATE TABLE loan_events_jan PARTITION OF loan_events
+    FOR VALUES FROM ('2026-01-01') TO ('2026-02-01');
+CREATE TABLE loan_events_other PARTITION OF loan_events DEFAULT;
+
+INSERT INTO loan_events VALUES (DATE '2026-01-27', 27), (DATE '2026-02-01', 27);
+SELECT event_day, tableoid::regclass AS partition_name
+FROM loan_events ORDER BY event_day;
+</code></pre>
+<p><img src="assets/scaling.png" alt="Replica and shard routing" /></p>
+<p>On the left, two servers hold copies of the same branch data. On the right, each shard owns a different branch. Each shard can have its own replicas.</p>
+<h3>The Justin Bieber problem</h3>
+<p>Consider a popular post whose like total is displayed repeatedly. Counting matching likes does work proportional to the entries examined. A stored counter turns the display into a single post lookup. This example models the trade-off sometimes called the Justin Bieber problem. Its schema and traffic assumptions are illustrative.</p>
+<pre><code class="language-sql">CREATE TABLE posts (
+    post_id integer PRIMARY KEY,
+    likes_count bigint NOT NULL DEFAULT 0 CHECK (likes_count &gt;= 0)
+);
+CREATE TABLE likes (
+    post_id integer REFERENCES posts,
+    member_id integer REFERENCES members,
+    PRIMARY KEY (post_id, member_id)
+);
+INSERT INTO posts (post_id) VALUES (27);
+
+PREPARE like_post(integer, integer) AS
+WITH added AS (
+    INSERT INTO likes (post_id, member_id) VALUES ($1, $2)
+    ON CONFLICT (post_id, member_id) DO NOTHING RETURNING post_id
+)
+UPDATE posts AS p SET likes_count = p.likes_count + 1
+FROM added WHERE p.post_id = added.post_id;
+
+EXECUTE like_post(27, 27);
+EXECUTE like_post(27, 27);
+EXECUTE like_post(27, 28);
+SELECT likes_count FROM posts WHERE post_id = 27;
+DEALLOCATE like_post;
+</code></pre>
+<p>The insert and increment form one atomic statement. Only a successful insert feeds the counter update. The retry adds nothing. Removing a like uses the same rule in reverse. The last query compares the displayed count with the source rows and should return <code>1 | 1</code>.</p>
+<pre><code class="language-sql">WITH removed AS (
+    DELETE FROM likes WHERE post_id = 27 AND member_id = 28 RETURNING post_id
+)
+UPDATE posts AS p SET likes_count = p.likes_count - 1
+FROM removed WHERE p.post_id = removed.post_id;
+
+SELECT p.likes_count, COUNT(l.member_id) AS actual_count
+FROM posts AS p LEFT JOIN likes AS l USING (post_id)
+WHERE p.post_id = 27 GROUP BY p.post_id;
+</code></pre>
+<p>Faster reads move contention to writes on one hot row. Measure lock waits. If they dominate, split the counter into buckets and sum those smaller counters at read time, or batch updates if the display can lag. Keep an authoritative set of likes for reconciliation.</p>
+<h2 id="storage">10. Storage and workload</h2>
+<p>PostgreSQL heap tables store row versions on pages. With multiversion concurrency control (MVCC), a reader can still see an earlier committed version while another session updates the row. Vacuum reclaims reusable space after old versions are no longer visible. Analyze refreshes the statistics used to plan later queries. <a href="https://www.postgresql.org/docs/current/mvcc-intro.html">PostgreSQL MVCC</a></p>
+<pre><code class="language-sql">SELECT pg_relation_size('loans') AS heap_bytes,
+       pg_indexes_size('loans') AS index_bytes;
+</code></pre>
+<p>The byte counts depend on allocation and table history. For a checkout desk, a row store suits small reads and updates of complete records (OLTP). For a yearly analysis across millions of loans, a column store can read and compress just the few columns being aggregated (OLAP). Measure with your actual read and write mix.</p>
+<h2 id="data">11. Fake datasets and psql</h2>
+<p>Generate 27 fictional members. A CSV lets you practice importing a file. A deterministic SQL generator gives every reader the same IDs and expected counts.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Generator</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.mockaroo.com/">Mockaroo</a></td>
+<td>Set the row count to 27. Keep two ordered fields, <code>member_id</code> (Row Number) and <code>name</code> (First Name). Export CSV with a header.</td>
+</tr>
+<tr>
+<td><a href="https://generatedata.com/">generatedata.com</a></td>
+<td>Build a two-column dataset with an incrementing ID and a name, then export 27 rows as CSV.</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">CREATE TEMP TABLE sample_members (member_id integer PRIMARY KEY, name text NOT NULL);
+INSERT INTO sample_members
+SELECT n, 'Reader ' || n FROM generate_series(1, 27) AS ids(n);
+SELECT COUNT(*) AS rows, MAX(member_id) AS last_id FROM sample_members;
+</code></pre>
+<p>Optional import lab: save the two-column file as <code>members_27.csv</code> in the directory where you launched <code>psql</code>. Run the following in that session. The client reads the local file and skips its header. Expect 27 imported rows when the file has 27 data records.</p>
+<pre><code class="language-psql">CREATE TEMP TABLE imported_members (member_id integer PRIMARY KEY, name text NOT NULL);
+\copy imported_members (member_id, name) FROM 'members_27.csv' WITH (FORMAT csv, HEADER true)
+SELECT COUNT(*) AS imported_rows FROM imported_members;
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>psql command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\conninfo</code>, <code>\l</code>, <code>\c library_27</code></td>
+<td>Show connection, list databases, switch database</td>
+</tr>
+<tr>
+<td><code>\dt</code>, <code>\d books</code>, <code>\d+ loans</code></td>
+<td>List tables and inspect columns, keys and indexes</td>
+</tr>
+<tr>
+<td><code>\dn</code>, <code>\du</code></td>
+<td>List schemas and roles</td>
+</tr>
+<tr>
+<td><code>\timing on</code>, <code>\q</code></td>
+<td>Show elapsed time, exit the client</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="practice">12. Practice</h2>
+<h3>Library design</h3>
+<p>Use a separate empty practice database for these 15 design tasks. Here a book represents a work with an author. Work down the table. Before task 12, predict which dependent rows would be deleted.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Create authors with an integer primary key, required name and optional country.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Add three authors from different countries with IDs 27, 28 and 29.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Create books with an ID, required title and optional publication year.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Add five books, including one with an unknown year and one from 1890.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Set missing years to 2020. Check the affected rows with RETURNING.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Add an author ID to books and name the foreign key.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Enforce unique author names for this exercise. Consider authors who share a name in a real catalog.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Assign two books to author 27 with one update.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Delete books published before 1900 and inspect the returned titles.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Create members and insert three names and joining dates at once.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Link books and categories with a junction table. Prevent duplicate pairs.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Replace the author foreign key with ON DELETE CASCADE. Test deleting an author in a transaction and roll it back.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Add a named CHECK for years from 1000 to 2026 in this fixed catalog snapshot.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Move author 27's books to 28, then remove 27 in the same transaction.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Repeat the identity exercise in section 5. Predict the first ID after each truncate.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Payroll analysis</h3>
+<p>Return to the main practice session for the payroll dataset from the original notes. Each row records one employee, department, salary, hire date and city. Employee 27 is Shoxruh in Sales. Use these fixed rows to compare your answers.</p>
+<pre><code class="language-sql">CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    department VARCHAR(50),
+    salary NUMERIC,
+    hire_date DATE,
+    city VARCHAR(50)
+);
+
+INSERT INTO employees (name, department, salary, hire_date, city) VALUES
+('Ali', 'IT', 5000, '2020-01-15', 'Toshkent'),
+('Vali', 'Sales', 3500, '2021-03-10', 'Samarqand'),
+('Guli', 'IT', 6000, '2019-05-20', 'Toshkent'),
+('Olim', 'HR', 4000, '2022-01-01', 'Buxoro'),
+('Zuhra', 'Sales', 4200, '2020-11-12', 'Toshkent'),
+('Anvar', 'IT', 5500, '2023-02-01', 'Samarqand'),
+('Dilshod', 'Marketing', 4800, '2021-07-15', 'Toshkent'),
+('Sevara', 'Finance', 5200, '2019-11-30', 'Namangan'),
+('Javohir', 'IT', 6200, '2018-08-22', 'Toshkent'),
+('Maftuna', 'HR', 3800, '2022-03-18', 'Samarqand'),
+('Rashid', 'Sales', 4100, '2020-06-25', 'Andijon'),
+('Nodira', 'IT', 5800, '2021-09-10', 'Toshkent'),
+('Bekzod', 'Marketing', 4500, '2023-01-05', 'Buxoro'),
+('Shahnoza', 'Finance', 5300, '2020-04-12', 'Toshkent'),
+('Jasur', 'IT', 5100, '2022-07-30', 'Samarqand'),
+('Fotima', 'Sales', 3600, '2021-12-05', 'Qarshi'),
+('Sanjar', 'IT', 6500, '2017-10-20', 'Toshkent'),
+('Malika', 'HR', 4200, '2023-03-15', 'Toshkent'),
+('Islom', 'Marketing', 4700, '2020-09-08', 'Samarqand'),
+('Kamola', 'Finance', 5400, '2019-12-25', 'Andijon'),
+('Sherzod', 'IT', 5900, '2021-05-14', 'Toshkent'),
+('Dilobar', 'Sales', 3900, '2022-08-20', 'Buxoro'),
+('Farruh', 'IT', 6300, '2018-03-30', 'Namangan'),
+('Gulnora', 'Marketing', 4400, '2023-04-22', 'Toshkent'),
+('Aziz', 'Finance', 5600, '2019-07-17', 'Samarqand'),
+('Madina', 'IT', 5400, '2020-10-11', 'Toshkent'),
+('Shoxruh', 'Sales', 3700, '2021-11-19', 'Qarshi'),
+('Zarina', 'HR', 4100, '2022-05-28', 'Toshkent'),
+('Rustam', 'Marketing', 4900, '2020-02-14', 'Andijon'),
+('Nigora', 'Finance', 5700, '2018-12-01', 'Buxoro');
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>List names and salaries.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Who earns more than 4500?</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Sort by hire date, newest first, then by ID for ties.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>List distinct departments.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Find the three highest-paid employees.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Which names start with A?</td>
+</tr>
+<tr>
+<td>7</td>
+<td>What is the total monthly payroll?</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Count employees in each department.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Who joined from 2020 through 2022 inclusive?</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Find employees in Toshkent or Samarqand.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Which departments average more than 4000?</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Use a subquery to find everyone tied for the maximum salary.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Keep cities whose minimum salary exceeds 3000.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Return department totals and a grand total with ROLLUP.</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Use CASE to label salaries above 5000 as High, 3500 through 5000 as Medium, the rest as Low.</td>
+</tr>
+</tbody>
+</table></div>
+<details>
+<summary>Check your answers</summary>
+<pre><code class="language-sql">SELECT id, name, department FROM employees WHERE id = 27;
+
+SELECT name, department, salary FROM employees
+WHERE salary = (SELECT MAX(salary) FROM employees);
+
+SELECT department, COUNT(*) AS staff, SUM(salary) AS payroll
+FROM employees GROUP BY ROLLUP (department)
+ORDER BY department NULLS LAST;
+</code></pre>
+<p>Sanjar in IT earns 6500. The final rollup row counts all 30 employees and totals 147300. Adding it back into the departmental rows would count everyone twice.</p>
+</details>
+<p>For a follow-up project, report which books were still on loan at the end of a chosen week. Define the cutoff, include a returned book as a test case, then examine the plan. <a href="https://www.postgresql.org/docs/current/tutorial.html">PostgreSQL tutorial</a></p>
+</main></div></body></html>
